@@ -4,12 +4,19 @@
  * 盤面は2人で共有していて、置いたブロックは色で誰のものか分かる。
  * 負けるのは「配られた手札をどこにも置けなくなったとき」。
  *
+ * 画面に出すものは意図的に絞ってある。盤面・手札・手番が分かれば遊べるので、
+ * 見出し・スコアの枠・説明文・下のボタンは置いていない。
+ *   ・手番は「盤面のふちの色」と1行の短い文で示す
+ *   ・持ち時間は画面最上部の細い線と、右上の数字だけ
+ *   ・スコアは色の点と数字だけ
+ *
  * ここが受け持つのは、指の位置をマスに直して仮表示を出すところと、
  * 離した場所が置ける場所ならエンジンに伝えるところ。
- * 正しさの判定はエンジン側が持つ（UIは信用しない作りのまま移植している）。
+ * 正しさの判定はエンジン側が持つ。
  */
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
+  Alert,
   Animated,
   Pressable,
   StyleSheet,
@@ -23,7 +30,9 @@ import { CONFIG, type Difficulty } from '../game/config';
 import { canPlace, type EndReason } from '../game/engine';
 import { PIECES } from '../game/pieces';
 import { CPU_SEAT, MY_SEAT, useGame, type GameMode } from '../hooks/useGame';
+import { useSettings } from '../hooks/useSettings';
 import { useI18n } from '../i18n';
+import { AdSlot } from '../ui/AdSlot';
 import { Board, type BoardPreview, type BoardRect } from '../ui/Board';
 import { boardTargetFor, ghostPosition, previewCells } from '../ui/dragMath';
 import { Hand, type Grab } from '../ui/Hand';
@@ -51,25 +60,26 @@ export function GameScreen({ mode, difficulty, onExit }: Props) {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const { t } = useI18n();
-  const game = useGame(mode, difficulty);
+  const { haptics } = useSettings();
+  const game = useGame(mode, difficulty, haptics);
   const { state } = game;
 
   const boardRect = useRef<BoardRect | null>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
   // 離した瞬間の値を、描画の更新関数の外から読むために持つ。
   // setDrag の更新関数の中で置く処理を呼ぶと、Reactが更新関数を
-  // 2回実行する場面（開発時のStrictModeなど）で二重に置かれてしまう。
+  // 2回実行する場面で二重に置かれてしまう。
   const dragRef = useRef<DragState | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   /* ------------------------------------------------ 大きさを画面に合わせる */
 
-  const boardSize = Math.min(width - SPACING.lg * 2, height * 0.45);
+  const boardSize = Math.min(width - SPACING.lg * 2, height * 0.46);
   // 手札は3枠。いちばん大きいピースが5マスなので、その幅で割り当てる
   const handCellSize = Math.max(
     12,
-    Math.min(24, Math.floor((width - SPACING.lg * 2 - SPACING.sm * 2) / 3 / 5) - CELL_GAP)
+    Math.min(26, Math.floor((width - SPACING.lg * 2 - SPACING.sm * 2) / 3 / 5) - CELL_GAP)
   );
 
   /* ------------------------------------------------ 案内表示 */
@@ -82,17 +92,16 @@ export function GameScreen({ mode, difficulty, onExit }: Props) {
 
   /* ------------------------------------------------ ドラッグ */
 
+  const putDrag = useCallback((next: DragState | null) => {
+    dragRef.current = next;
+    setDrag(next);
+  }, []);
+
   /** 指の位置から、ピースの左上が来るマスを求める（計算は ui/dragMath 側） */
   const targetFor = useCallback((page: { x: number; y: number }, grab: Grab) => {
     const rect = boardRect.current;
     if (!rect) return null;
     return boardTargetFor(page, grab, rect, DRAG_LIFT);
-  }, []);
-
-  /** ドラッグ状態を、描画用と ref の両方に入れる */
-  const putDrag = useCallback((next: DragState | null) => {
-    dragRef.current = next;
-    setDrag(next);
   }, []);
 
   const onDragStart = useCallback(
@@ -139,6 +148,24 @@ export function GameScreen({ mode, difficulty, onExit }: Props) {
     if (error) showToast(t.error[error]);
   }, [game, showToast, putDrag, t]);
 
+  /* ------------------------------------------------ 対局を抜ける */
+
+  const handleBack = useCallback(() => {
+    // ソロと、決着したあとは、そのまま戻ってよい
+    if (mode === 'solo' || state.finished) {
+      onExit();
+      return;
+    }
+    Alert.alert(t.game.quitTitle, t.game.quitBody, [
+      { text: t.common.cancel, style: 'cancel' },
+      {
+        text: t.game.quitConfirm,
+        style: 'destructive',
+        onPress: () => { game.resign(); onExit(); },
+      },
+    ]);
+  }, [mode, state.finished, onExit, game, t]);
+
   /* ------------------------------------------------ 仮表示 */
 
   const preview: BoardPreview | null = useMemo(() => {
@@ -157,117 +184,85 @@ export function GameScreen({ mode, difficulty, onExit }: Props) {
   const iLost = state.loser === MY_SEAT;
   const iWon = versus && state.winner === MY_SEAT;
 
-  const remaining = state.hand.filter((h) => !h.used).length;
   const timerRatio =
-    game.remainingMs === null ? 0 : Math.max(0, Math.min(1, game.remainingMs / (CONFIG.TURN_SECONDS * 1000)));
+    game.remainingMs === null
+      ? 0
+      : Math.max(0, Math.min(1, game.remainingMs / (CONFIG.TURN_SECONDS * 1000)));
   const urgent = game.remainingMs !== null && game.remainingMs <= 10000;
 
-  /** 手札の上に出す案内 */
-  let handLabel: string;
+  /** 盤面の上に出す1行 */
+  let statusLine: string;
   if (game.revealing && state.stuckHand.length > 0) {
-    handLabel = iLost ? t.game.stuckYou : t.game.stuckThem;
+    statusLine = iLost ? t.game.stuckYou : t.game.stuckThem;
   } else if (state.finished) {
-    handLabel = t.game.matchOver;
-  } else if (!versus) {
-    handLabel = t.game.handSolo(remaining);
-  } else if (game.myTurn) {
-    handLabel = t.game.handYours(remaining);
+    statusLine = '';
+  } else if (game.cpuBusy) {
+    statusLine = t.game.cpuThinking;
+  } else if (versus) {
+    statusLine = game.myTurn ? t.game.yourTurn : t.game.theirTurn;
   } else {
-    handLabel = t.game.handTheirs(remaining);
+    statusLine = t.game.turnNumber(state.turnNumber);
   }
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top + SPACING.sm, paddingBottom: insets.bottom }]}>
-      {/* ------------------------------------------------ 上段 */}
-      <View style={styles.header}>
-        <Pressable onPress={onExit} hitSlop={12} style={styles.backButton}>
-          <Text style={styles.backText}>{t.common.back}</Text>
-        </Pressable>
-        <Text style={styles.headerTitle}>
-          {versus ? t.game.cpuTitle(t.difficulty[difficulty]) : t.game.soloTitle}
-        </Text>
-        <View style={styles.backButton} />
+    <View style={[styles.root, { paddingTop: insets.top }]}>
+      {/* 持ち時間は画面最上部の細い線で示す（縦を使わない） */}
+      <View style={styles.timerTrack}>
+        {versus && game.remainingMs !== null ? (
+          <View
+            style={[
+              styles.timerFill,
+              { width: `${timerRatio * 100}%`, backgroundColor: urgent ? COLORS.ng : turnColor },
+            ]}
+          />
+        ) : null}
       </View>
 
-      {/* ------------------------------------------------ 対戦相手と点数 */}
-      {versus ? (
-        <View style={styles.players}>
-          <ScoreCard
-            name={t.game.you}
-            score={myScore}
-            color={seatColor(MY_SEAT)}
-            active={state.current === MY_SEAT && !state.finished}
-            dead={!state.alive[MY_SEAT]}
-          />
-          <Text style={styles.vs}>{t.common.vs}</Text>
-          <ScoreCard
-            name={t.game.cpu(t.difficulty[difficulty])}
-            score={cpuScore}
-            color={seatColor(CPU_SEAT)}
-            active={state.current === CPU_SEAT && !state.finished}
-            dead={!state.alive[CPU_SEAT]}
-          />
-        </View>
-      ) : (
-        <View style={styles.soloScore}>
-          <View>
-            <Text style={styles.soloScoreLabel}>{t.game.score}</Text>
-            <Text style={styles.soloScoreValue}>{myScore}</Text>
-          </View>
-          <View style={styles.soloBest}>
-            <Text style={styles.soloScoreLabel}>{t.game.best}</Text>
-            <Text style={styles.soloBestValue}>{Math.max(game.best, myScore)}</Text>
-          </View>
-        </View>
-      )}
+      {/* ------------------------------------------------ 上段（1行だけ） */}
+      <View style={styles.topRow}>
+        <Pressable onPress={handleBack} hitSlop={12}>
+          <Text style={styles.backText}>{t.common.back}</Text>
+        </Pressable>
 
-      {/* ------------------------------------------------ 手番と持ち時間 */}
-      <View style={styles.turnArea}>
-        <Text style={[styles.turnLabel, { color: state.finished ? COLORS.textMuted : turnColor }]}>
-          {state.finished
-            ? (versus ? (iWon ? t.game.won : t.game.lost) : t.game.soloOver)
-            : game.cpuBusy
-              ? t.game.cpuThinking
-              : versus
-                ? (game.myTurn ? t.game.yourTurn : t.game.theirTurn)
-                : t.game.turnNumber(state.turnNumber)}
+        <View style={styles.scores}>
+          <ScoreDot color={seatColor(MY_SEAT)} value={myScore} dim={!state.alive[MY_SEAT]} />
+          {versus ? (
+            <ScoreDot color={seatColor(CPU_SEAT)} value={cpuScore} dim={!state.alive[CPU_SEAT]} />
+          ) : null}
+        </View>
+
+        <Text style={[styles.timerText, urgent && { color: COLORS.ng }]}>
+          {versus && game.remainingMs !== null
+            ? t.game.seconds((game.remainingMs / 1000).toFixed(0))
+            : ''}
         </Text>
-        {versus && game.remainingMs !== null ? (
-          <View style={styles.timerRow}>
-            <View style={styles.timerTrack}>
-              <View
-                style={[
-                  styles.timerFill,
-                  { width: `${timerRatio * 100}%`, backgroundColor: urgent ? COLORS.ng : turnColor },
-                ]}
-              />
-            </View>
-            <Text style={[styles.timerText, urgent && { color: COLORS.ng }]}>
-              {t.game.seconds((game.remainingMs / 1000).toFixed(1))}
-            </Text>
-          </View>
-        ) : (
-          <View style={styles.timerRow} />
-        )}
       </View>
 
       {/* ------------------------------------------------ 盤面 */}
-      <View style={styles.boardArea}>
+      <View style={styles.middle}>
+        <Text
+          style={[
+            styles.status,
+            { color: game.revealing ? COLORS.ng : state.finished ? COLORS.textFaint : turnColor },
+          ]}
+          numberOfLines={1}
+        >
+          {statusLine}
+        </Text>
+
         <Board
           board={state.board}
           size={boardSize}
           preview={preview}
           clearing={game.lastClear}
           stuck={game.revealing && iLost}
+          turnColor={state.finished ? undefined : turnColor}
           onMeasured={(rect) => { boardRect.current = rect; }}
         />
       </View>
 
       {/* ------------------------------------------------ 手札 */}
       <View style={styles.handArea}>
-        <Text style={[styles.handLabel, game.revealing && state.stuckHand.length > 0 && styles.handLabelStuck]}>
-          {handLabel}
-        </Text>
         <Hand
           hand={state.hand}
           color={turnColor}
@@ -281,22 +276,8 @@ export function GameScreen({ mode, difficulty, onExit }: Props) {
         />
       </View>
 
-      {/* ------------------------------------------------ 下段 */}
-      <View style={styles.footer}>
-        {state.finished ? (
-          <Pressable style={[styles.button, styles.buttonPrimary]} onPress={game.restart}>
-            <Text style={styles.buttonPrimaryText}>{t.common.playAgain}</Text>
-          </Pressable>
-        ) : versus ? (
-          <Pressable style={styles.button} onPress={game.resign}>
-            <Text style={styles.buttonText}>{t.game.resign}</Text>
-          </Pressable>
-        ) : (
-          <Pressable style={styles.button} onPress={game.restart}>
-            <Text style={styles.buttonText}>{t.game.restart}</Text>
-          </Pressable>
-        )}
-      </View>
+      <AdSlot />
+      <View style={{ height: insets.bottom }} />
 
       {/* ------------------------------------------------ ドラッグ中のピース */}
       {drag ? <DragGhost drag={drag} state={state} boardRect={boardRect.current} /> : null}
@@ -330,16 +311,11 @@ export function GameScreen({ mode, difficulty, onExit }: Props) {
 
 /* ------------------------------------------------------------------ 部品 */
 
-function ScoreCard({
-  name, score, color, active, dead,
-}: { name: string; score: number; color: string; active: boolean; dead: boolean }) {
+function ScoreDot({ color, value, dim }: { color: string; value: number; dim: boolean }) {
   return (
-    <View style={[styles.scoreCard, active && { borderColor: color }, dead && styles.scoreCardDead]}>
-      <View style={styles.scoreCardTop}>
-        <View style={[styles.dot, { backgroundColor: color }]} />
-        <Text style={styles.scoreCardName} numberOfLines={1}>{name}</Text>
-      </View>
-      <Text style={[styles.scoreCardValue, { color }]}>{score}</Text>
+    <View style={[styles.scoreDot, dim && styles.scoreDotDim]}>
+      <View style={[styles.dot, { backgroundColor: color }]} />
+      <Text style={[styles.scoreValue, { color }]}>{value}</Text>
     </View>
   );
 }
@@ -354,7 +330,6 @@ function DragGhost({
   // 盤面の上にいるときは、盤面のマスと同じ大きさで見せる（置いた姿が分かる）
   const cellSize = boardRect ? boardRect.cellSize : 24;
   const color = drag.valid ? seatColor(state.current) : COLORS.ng;
-
   const { left, top } = ghostPosition(drag.page, drag.grab, cellSize, DRAG_LIFT);
 
   return (
@@ -449,99 +424,36 @@ function OverlayRow({ label, value, color }: { label: string; value: string; col
 /* ------------------------------------------------------------------ 見た目 */
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: COLORS.bg,
+  root: { flex: 1, backgroundColor: COLORS.bg },
+
+  timerTrack: { height: 3, backgroundColor: 'transparent' },
+  timerFill: { height: '100%' },
+
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.sm,
   },
-
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  backButton: { width: 78 },
-  backText: { color: COLORS.textMuted, fontSize: 15, fontWeight: '600' },
-  headerTitle: { color: COLORS.text, fontSize: 15, fontWeight: '700' },
-
-  players: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: SPACING.md,
-    gap: SPACING.sm,
-  },
-  vs: { color: COLORS.textFaint, fontSize: 12, fontWeight: '800' },
-  scoreCard: {
-    flex: 1,
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.card,
-    borderWidth: 1.5,
-    borderColor: COLORS.border,
-    paddingVertical: SPACING.sm,
-    paddingHorizontal: SPACING.md,
-  },
-  scoreCardDead: { opacity: 0.45 },
-  scoreCardTop: { flexDirection: 'row', alignItems: 'center', gap: SPACING.xs },
+  backText: { color: COLORS.textMuted, fontSize: 15, fontWeight: '600', width: 76 },
+  scores: { flexDirection: 'row', gap: SPACING.lg },
+  scoreDot: { flexDirection: 'row', alignItems: 'center', gap: SPACING.xs },
+  scoreDotDim: { opacity: 0.4 },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  scoreCardName: { color: COLORS.textMuted, fontSize: 11, fontWeight: '600', flexShrink: 1 },
-  scoreCardValue: { fontSize: 22, fontWeight: '800', marginTop: 2 },
-
-  soloScore: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    marginTop: SPACING.md,
-  },
-  soloBest: { alignItems: 'flex-end' },
-  soloScoreLabel: { color: COLORS.textFaint, fontSize: 11, fontWeight: '700' },
-  soloScoreValue: { color: COLORS.text, fontSize: 32, fontWeight: '800' },
-  soloBestValue: { color: COLORS.gold, fontSize: 20, fontWeight: '800' },
-
-  turnArea: { marginTop: SPACING.md, minHeight: 46 },
-  turnLabel: { fontSize: 14, fontWeight: '700', textAlign: 'center' },
-  timerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-    marginTop: SPACING.xs,
-    height: 16,
-  },
-  timerTrack: {
-    flex: 1,
-    height: 5,
-    borderRadius: RADIUS.pill,
-    backgroundColor: COLORS.surfaceRaised,
-    overflow: 'hidden',
-  },
-  timerFill: { height: '100%', borderRadius: RADIUS.pill },
-  timerText: { color: COLORS.textMuted, fontSize: 11, fontWeight: '700', width: 46, textAlign: 'right' },
-
-  boardArea: { alignItems: 'center', marginTop: SPACING.sm },
-
-  handArea: { alignItems: 'center', marginTop: SPACING.lg, flex: 1, justifyContent: 'center' },
-  handLabel: {
+  scoreValue: { fontSize: 17, fontWeight: '800' },
+  timerText: {
     color: COLORS.textMuted,
-    fontSize: 12,
-    fontWeight: '600',
-    marginBottom: SPACING.sm,
-    textAlign: 'center',
+    fontSize: 14,
+    fontWeight: '700',
+    width: 76,
+    textAlign: 'right',
   },
-  handLabelStuck: { color: COLORS.ng, fontWeight: '700' },
 
-  footer: { alignItems: 'center', paddingBottom: SPACING.sm },
-  button: {
-    paddingVertical: SPACING.md,
-    paddingHorizontal: SPACING.xl,
-    borderRadius: RADIUS.button,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    minWidth: 180,
-    alignItems: 'center',
-  },
-  buttonText: { color: COLORS.textMuted, fontSize: 15, fontWeight: '700' },
-  buttonPrimary: { backgroundColor: COLORS.ok, borderColor: COLORS.ok },
-  buttonPrimaryText: { color: COLORS.bg, fontSize: 15, fontWeight: '800' },
+  middle: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: SPACING.md },
+  status: { fontSize: 14, fontWeight: '700', height: 20 },
+
+  handArea: { alignItems: 'center', paddingBottom: SPACING.lg },
 
   ghost: { position: 'absolute' },
 
@@ -591,5 +503,18 @@ const styles = StyleSheet.create({
   overlayRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   overlayRowLabel: { color: COLORS.textMuted, fontSize: 13 },
   overlayRowValue: { color: COLORS.text, fontSize: 15, fontWeight: '800' },
-  overlayButton: { marginTop: SPACING.md, alignSelf: 'stretch', minWidth: 0 },
+
+  button: {
+    paddingVertical: SPACING.md,
+    paddingHorizontal: SPACING.xl,
+    borderRadius: RADIUS.button,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+  },
+  buttonText: { color: COLORS.textMuted, fontSize: 15, fontWeight: '700' },
+  buttonPrimary: { backgroundColor: COLORS.ok, borderColor: COLORS.ok },
+  buttonPrimaryText: { color: COLORS.bg, fontSize: 15, fontWeight: '800' },
+  overlayButton: { marginTop: SPACING.md, alignSelf: 'stretch' },
 });

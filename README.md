@@ -32,14 +32,20 @@ src/
     PieceView.tsx  ピース1枚の描画
     Hand.tsx       手札とドラッグの受け口
     dragMath.ts    指の位置→マスの変換（純粋関数。テストしてある）
+  config/
+    features.ts    出す機能の切り替え（オンライン対戦・広告）
   i18n/
     strings.ts     日本語・英語の対応表（文をまるごと訳す）
     index.ts       言語の切り替えと保存
   hooks/
     useGame.ts     対局の進行（CPUの手番・持ち時間・記録の保存）
+    useSettings.tsx CPUの強さ・振動・端末に残した記録
   screens/
-    HomeScreen.tsx メニューと遊び方
-    GameScreen.tsx 対局画面
+    HomeScreen.tsx      表題と「プレイ」だけ
+    ModeSelectScreen.tsx モード選択（オンラインを出すときだけ）
+    SettingsScreen.tsx  言語・CPUの強さ・振動
+    MoreScreen.tsx      遊び方・ひとりで練習・戦績
+    GameScreen.tsx      対局画面
 tools/
   make-icons.py       アイコンとスプラッシュを生成する
   make-screenshots.py 実機スクショをApp Storeの寸法に整える
@@ -49,6 +55,23 @@ docs/
   submission-runbook.md   Macなしで公開するまでの手順
 tests/                 Nodeで直接走るテスト（27件）
 ```
+
+## 画面の構成
+
+```
+下タブ： 設定 ｜ ホーム ｜ さらに表示
+          ホーム → 「プレイ」 → 対局（対局中はタブを出さない）
+```
+
+要素は意図的に絞ってある。ホームは表題とボタン1つ、対局画面は
+盤面・手札・1行の手番表示だけで、見出しやスコアの枠は置いていない
+（手番は盤面のふちの色、持ち時間は画面最上部の細い線で示す）。
+
+**オンライン対戦（ランクマッチ・プライベートマッチ・ランキング）は
+画面まで作ってあるが、`src/config/features.ts` の `online` で止めている。**
+サーバーが決まったら `true` にするだけで出る。動かないボタンを置くと
+App Store の審査でガイドライン2.1に触れるため、使えない間は項目ごと出さない。
+広告枠（`ui/AdSlot.tsx`）も同じ扱いで、v1.1で `ads` を true にする。
 
 ### 設計上の要点
 

@@ -67,7 +67,11 @@ function createState(mode: GameMode): GameState {
     : engine.createGame({ seed: randomSeed(), playerCount: 2, handSize: CONFIG.HAND_SIZE });
 }
 
-export function useGame(mode: GameMode, difficulty: Difficulty): UseGameResult {
+export function useGame(
+  mode: GameMode,
+  difficulty: Difficulty,
+  hapticsOn = true
+): UseGameResult {
   const stateRef = useRef<GameState>(createState(mode));
   const [, bump] = useReducer((n: number) => n + 1, 0);
 
@@ -148,10 +152,12 @@ export function useGame(mode: GameMode, difficulty: Difficulty): UseGameResult {
 
     void persist(state);
 
-    if (state.loser === MY_SEAT) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
-    } else if (state.winner === MY_SEAT) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    if (hapticsOn) {
+      if (state.loser === MY_SEAT) {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+      } else if (state.winner === MY_SEAT) {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      }
     }
 
     // 詰みで終わったときは「どのピースが入らなかったか」を見せる時間をとる
@@ -244,20 +250,19 @@ export function useGame(mode: GameMode, difficulty: Difficulty): UseGameResult {
       const result = engine.placePiece(st, MY_SEAT, handIndex, row, col);
       if (!result.ok) return result.error;
 
-      if (result.cleared.count > 0) {
-        setLastClear(result.cleared);
-        void Haptics.impactAsync(
-          result.cleared.count > 1
-            ? Haptics.ImpactFeedbackStyle.Heavy
-            : Haptics.ImpactFeedbackStyle.Medium
-        ).catch(() => {});
-      } else {
-        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      if (result.cleared.count > 0) setLastClear(result.cleared);
+
+      if (hapticsOn) {
+        const style =
+          result.cleared.count > 1 ? Haptics.ImpactFeedbackStyle.Heavy
+          : result.cleared.count > 0 ? Haptics.ImpactFeedbackStyle.Medium
+          : Haptics.ImpactFeedbackStyle.Light;
+        void Haptics.impactAsync(style).catch(() => {});
       }
       bump();
       return null;
     },
-    []
+    [hapticsOn]
   );
 
   const resign = useCallback(() => {

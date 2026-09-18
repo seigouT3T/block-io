@@ -37,6 +37,11 @@ interface Props {
   clearing: ClearResult | null;
   /** 詰んだときに、置けなかったことを示すため盤面を赤く縁取る */
   stuck?: boolean;
+  /**
+   * 今の手番の色。ふちをこの色にして、誰の番かを示す。
+   * 対局画面から文字の表示を減らしたぶん、ここで伝えている。
+   */
+  turnColor?: string;
   onMeasured?: (rect: BoardRect) => void;
 }
 
@@ -45,7 +50,7 @@ interface Props {
 // 式を2か所に書かないようにしている。
 export { cellOffset, cellSizeFor } from './dragMath';
 
-function BoardComponent({ board, size, preview, clearing, stuck, onMeasured }: Props) {
+function BoardComponent({ board, size, preview, clearing, stuck, turnColor, onMeasured }: Props) {
   const ref = useRef<View>(null);
   const flash = useRef(new Animated.Value(0)).current;
   const cellSize = cellSizeFor(size);
@@ -135,7 +140,12 @@ function BoardComponent({ board, size, preview, clearing, stuck, onMeasured }: P
     <View
       ref={ref}
       onLayout={handleLayout}
-      style={[styles.board, { width: size, height: size }, stuck && styles.boardStuck]}
+      style={[
+        styles.board,
+        { width: size, height: size },
+        turnColor ? { borderColor: turnColor, borderWidth: 2 } : null,
+        stuck && styles.boardStuck,
+      ]}
     >
       {cells}
       {flashes}
