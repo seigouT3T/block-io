@@ -20,7 +20,10 @@ iOSのビルドだけは Expo のクラウド上のMacが代わりに行う。
 | 項目 | 費用 | 必須 |
 |---|---|---|
 | Apple Developer Program | 年額 12,980円 | **必須** |
+| 独自ドメイン | 年1,500円程度 | **必須**（組織登録・サポートURL・プライバシーポリシーURLを兼ねる）|
 | EAS Build | 無料枠あり（混雑時は待ち時間が長い） | 必須 |
+| D-U-N-S番号 | 0円（東京商工リサーチ経由） | 組織登録に必須 |
+| 開業届 | 0円 | 組織登録に必須 |
 | サーバー | 0円（v1.0は通信しないため） | 不要 |
 
 **Macは1度も必要ない。**
@@ -37,19 +40,69 @@ iOSのビルドだけは Expo のクラウド上のMacが代わりに行う。
 - 本人確認書類（運転免許証など。個人での登録では求められることがある）
 - 支払い用のクレジットカード
 
-### 先に決めておくこと：個人 か 組織 か
+### 決定：組織（Organization）として登録する
 
-**ここは後から変えるのが面倒なので、登録前に決める。**
+**個人で登録すると本名がApp Storeの販売者名として公開される**ため、
+屋号で出せる組織アカウントで登録する方針にした。
 
-| | 個人（Individual） | 組織（Organization） |
+| | 個人（Individual） | 組織（Organization）← これ |
 |---|---|---|
-| ストアに表示される販売者名 | **自分の本名** | 法人名・屋号 |
-| 必要なもの | 本人確認書類 | D-U-N-S番号（取得に数日〜） |
+| ストアに表示される販売者名 | **自分の本名** | 屋号 |
+| 必要なもの | 本人確認書類 | 開業届・屋号・D-U-N-S番号・独自ドメインのサイトとメール |
 | 登録までの目安 | 即日〜数日 | 1〜2週間 |
 
-> **本名がApp Storeのページに公開される**点は先に知っておいたほうがよい。
-> 本名を出したくない場合は、個人事業主として屋号でD-U-N-S番号を取り、
-> 組織として登録する必要がある（そのぶん時間がかかる）。
+> **個人で先に登録して後から組織へ移行するのは避ける。**
+> 移行しても販売者名が本名のまま残るという報告がAppleの開発者フォーラムにある。
+> 最初から組織で登録するほうが確実。
+> <https://developer.apple.com/forums/thread/813734>
+
+#### Appleの規定と実際の運用のずれ
+
+Appleの公式規定は、個人事業主は組織登録の対象外としている。
+
+> "If you are a sole proprietor/single-person business, you must join as an individual
+> and your legal name will appear as the seller."
+>
+> "We don't accept DBAs, fictitious businesses, trade names, or branches."
+
+日本の個人事業主は法人格を持たず、屋号は trade name にあたるので、
+文面どおりなら対象外。ただし**開業届 + 屋号 + D-U-N-S番号で組織登録できた記録が
+2026年に複数公開されている**。D-U-N-S番号の登録内容が事業体の証明として通るためとみられる。
+
+**グレーゾーンであり、落ちる可能性は残る**ことは承知して進める。
+落ちた場合は個人登録に切り替えられる（そのときは本名が出る）。
+
+#### 手順
+
+1. **開業届を税務署へ提出**（無料・e-Taxでも可）。ここで**屋号を決める**
+2. **D-U-N-S番号を申請** — 東京商工リサーチ（D&Bの日本窓口）経由
+   - 発行まで**最大5営業日**、D&BからAppleへの連携にさらに**最大2営業日**
+   - 2026年の実例では、申請から組織登録完了まで約12日
+3. **独自ドメインを取得し、サイトとメールを用意**（次の節）
+4. D-U-N-S番号が発行されたら、組織としてApple Developer Programに登録
+
+### 独自ドメインのサイトとメール（組織登録の必須要件）
+
+Appleの要件は緩くない。
+
+> "Your organization's website must be **publicly available and functional**, and its domain name
+> must be associated with your organization. Links to social media webpages or websites that
+> **contain minimal content** or display a message from a domain registrar won't be accepted."
+>
+> "Your work email address needs to be **associated with your organization's domain name**."
+
+つまり Gmail や Yahoo メールは使えず、プライバシーポリシー1枚だけのサイトも
+「中身が薄い」と見られる可能性がある。
+
+ただしドメインは1つで4役を兼ねられるので、追加費用は年1,500円程度で済む。
+
+```
+独自ドメイン
+  ├─ サイト本体      → 組織登録の「独自ドメインの実体あるサイト」要件
+  ├─ privacy.html    → App Store のプライバシーポリシーURL（必須）
+  ├─ support ページ  → App Store のサポートURL（必須）
+  └─ ドメインのメール → 組織登録の「組織ドメインのメールアドレス」要件
+```
 
 登録が承認されるまでビルドの署名ができないので、**ここから先に進めておく**とよい。
 
@@ -188,6 +241,16 @@ eas submit --profile production --platform ios
 6. **「Appの審査に関する情報」** → `docs/app-store-listing.md` の文面を貼る
    （このアプリが対戦ゲームであることを審査担当者に伝えるため。**省略しないこと**）
 
+7. **配信地域から EU27カ国を外す**
+   「価格および配信状況」→「配信地域」で、EU加盟27カ国のチェックを外す。
+   v1.1で広告を入れると、EUでは住所と電話番号が公開されるため。
+   **v1.0の時点から外しておく**（あとから停止すると既存のEUユーザーが
+   アップデートできなくなる）。詳細は `docs/app-store-listing.md` の「配信地域」。
+   イギリス・スイス・ノルウェーはEU加盟国ではないので外さない。
+
+8. **トレーダーステータスを申告** → v1.0は**非トレーダー**
+   EUで配信しなくても申告欄は埋める必要がある。
+
 ---
 
 ## 8. 審査に出す
@@ -220,6 +283,41 @@ Apple側の処理待ち。10〜30分は待つ。
 
 リジェクトは珍しいことではない。App Store Connect の Resolution Center で
 指摘内容に具体的に答えて再提出すれば進む。
+
+---
+
+## v1.1：広告を入れるとき
+
+v1.0はあえて広告なしで出す。理由は
+「完成・検証済みの構成のまま、いちばん単純な審査に通す」ため。
+リジェクトされたときに原因を切り分けやすく、
+ダウンロード数を見てから収益化の是非を判断できる。
+
+### 追加で必要になること
+
+| 項目 | 内容 |
+|---|---|
+| ネイティブモジュール | `react-native-google-mobile-ads` / `expo-build-properties` / （ATTを使うなら）`expo-tracking-transparency` |
+| **プライバシーポリシーの全面書き直し** | 現在の `docs/privacy.html` は「通信しない・収集しない」と書いてある。広告を入れるとこの内容は**虚偽になる** |
+| App Privacy の再申告 | 「収集しません」の1問では終わらなくなる |
+| ATT（追跡許可ダイアログ） | パーソナライズ広告（IDFA利用）なら必須 |
+| UMP同意フロー | EEA向けには非パーソナライズでも必要 |
+| 年齢制限まわり | 4+ のままにするなら AdMob 側で `maxAdContentRating` を設定する |
+| ストア説明文の修正 | 「広告なし」「機内モードでも遊べます」の記述を直す |
+
+> Appleの規定: "Your label must reflect **all data collection that happens from your app binary,
+> including data collected by SDKs you did not write**."
+>
+> AdMobは端末識別子・IPアドレス・広告接触データを収集するので、申告が必要になる。
+
+**ATTを避けたい場合は、非パーソナライズ広告のみにすればIDFAを使わずに済む。**
+収益は落ちるが、審査で見られる面は小さくなる。
+
+### 配信地域
+
+広告収入があるとDSA上のトレーダーに該当し、EUでは住所と電話番号が公開される。
+**EU27カ国は v1.0 の時点から配信対象外にしてある**（`docs/app-store-listing.md` の
+「配信地域」の節）。この方針を維持するかぎり、住所は公開されない。
 
 ---
 
