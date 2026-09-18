@@ -1,0 +1,70 @@
+# block.io
+
+1つの盤面を2人で取り合うブロックパズル（Expo SDK 57 / React Native 0.86 / TypeScript）。
+`../web_task_02`（Web版）のゲームロジックを移植したもの。全体像は `README.md`。
+
+## Expo のバージョン
+
+Expo は変わりやすい。コードを書く前に
+<https://docs.expo.dev/versions/v57.0.0/> の該当ページを確認する。
+
+## 触る前に知っておくこと
+
+### `src/game/` に React Native を import しない
+
+`src/game/` は Node でもそのまま動く純粋なロジックにしてある。
+v1.1でオンライン対戦を足すとき、同じファイルをサーバー側でも使うため。
+ここに `react-native` や `expo-*` を持ち込むとその前提が壊れる。
+
+### Web版と判定が一致していることを崩さない
+
+`src/game/{engine,pieces,rng}.ts` は Web版（`../web_task_02/game/`）と
+判定が完全に一致している。`tests/engine-parity.test.ts` が毎回それを確認する。
+
+この一致が崩れると、オンライン対戦を足したときに
+「アプリでは置けたのにサーバーに弾かれる」という追いにくい不具合になる。
+ルールを変えるときは **Web版と両方そろえる**か、意図的に分けると決めてから変える。
+
+スコア（`scores` / `combo`）だけはアプリ側で足したもので、Web版には無い。
+
+### 盤面の座標計算を2か所に書かない
+
+マスの位置を出す式は `src/ui/dragMath.ts` にだけ置き、`Board.tsx` は
+そこから再exportしている。描画とドラッグ判定で式が分かれると
+「見えている場所と違うマスに置かれる」というずれ方をする。
+
+### ネイティブモジュールを増やすときは慎重に
+
+この環境（Linux / WSL2）では実機もシミュレータも動かせない。
+ビルドの失敗を実機で切り分けられないので、依存は意図的に最小限にしてある
+（`react-native-reanimated` と `react-native-gesture-handler` は一度入れたが、
+RN標準の `PanResponder` + `Animated` で足りたため外した）。
+
+## 確認のしかた
+
+```bash
+npm test                          # 27件。Web版との一致・座標変換・CPU・スコア
+npm run typecheck                 # アプリ側とテスト側の両方
+npx expo export --platform ios    # iOS向けにバンドルできるか（Mac不要・import漏れが分かる）
+```
+
+テストは Node の型ストリッピングで直接 `.ts` を走らせている。
+`src` 側は Metro の慣習にあわせて拡張子なしで import しているので、
+テスト実行時だけ `tests/ts-resolve.mjs` が `.ts` を補っている。
+
+実機タップの確認ができないぶん、指の位置とマスの対応は
+`tests/drag.test.ts` が全ピース×全位置×全掴みマスを総当たりで見ている。
+ドラッグ周りを変えたらここを必ず通す。
+
+## 公開関連
+
+- `docs/submission-runbook.md` … Macなしで公開するまでの手順
+- `docs/app-store-listing.md` … App Store Connect に貼る内容
+- `docs/privacy.html` … プライバシーポリシー（`<<YOUR_CONTACT_EMAIL>>` が未置換）
+
+v1.0は通信を一切しない。これは意図的な判断で、
+アカウント削除機能（ガイドライン5.1.1(v)）とサーバー費用とサーバー障害リスクを
+まとめて回避している。通信を足すときは `docs/submission-runbook.md` の
+「v1.1」の節にある追加要件を先に読む。
+
+`app.json` の `ios.bundleIdentifier` は一度公開すると変更できない。

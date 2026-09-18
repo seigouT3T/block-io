@@ -1,0 +1,46 @@
+{
+  "expo": {
+    "name": "block.io",
+    "slug": "block-io",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "blockio",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0E1116",
+    "primaryColor": "#35D0BA",
+    "ios": {
+      "bundleIdentifier": "com.seigou.blockio",
+      "supportsTablet": false,
+      "requireFullScreen": true,
+      "infoPlist": {
+        "CFBundleDisplayName": "block.io",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.seigou.blockio",
+      "adaptiveIcon": {
+        "backgroundColor": "#0E1116",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0E1116",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 220,
+          "resizeMode": "contain"
+        }
+      ]
+    ]
+  }
+}
