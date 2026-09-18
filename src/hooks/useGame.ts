@@ -16,7 +16,7 @@ import * as Haptics from 'expo-haptics';
 
 import { CONFIG, type Difficulty } from '../game/config';
 import * as engine from '../game/engine';
-import type { ClearResult, GameState } from '../game/engine';
+import type { ClearResult, GameState, PlaceError } from '../game/engine';
 import { planTurn, thinkDelayMs } from '../game/ai';
 import { randomSeed } from '../game/rng';
 
@@ -55,7 +55,8 @@ export interface UseGameResult {
   showResult: boolean;
   best: number;
   record: GameRecord;
-  place: (handIndex: number, row: number, col: number) => string | null;
+  /** 置けなかったときは理由のコードを返す（文言は src/i18n で作る） */
+  place: (handIndex: number, row: number, col: number) => PlaceError | null;
   resign: () => void;
   restart: () => void;
 }
@@ -238,7 +239,7 @@ export function useGame(mode: GameMode, difficulty: Difficulty): UseGameResult {
   /* ---------------------------------------------------------- 操作 */
 
   const place = useCallback(
-    (handIndex: number, row: number, col: number): string | null => {
+    (handIndex: number, row: number, col: number): PlaceError | null => {
       const st = stateRef.current;
       const result = engine.placePiece(st, MY_SEAT, handIndex, row, col);
       if (!result.ok) return result.error;

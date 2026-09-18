@@ -40,7 +40,8 @@
           "imageWidth": 220,
           "resizeMode": "contain"
         }
-      ]
+      ],
+      "expo-localization"
     ]
   }
 }

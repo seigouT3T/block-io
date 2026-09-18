@@ -32,6 +32,9 @@ src/
     PieceView.tsx  ピース1枚の描画
     Hand.tsx       手札とドラッグの受け口
     dragMath.ts    指の位置→マスの変換（純粋関数。テストしてある）
+  i18n/
+    strings.ts     日本語・英語の対応表（文をまるごと訳す）
+    index.ts       言語の切り替えと保存
   hooks/
     useGame.ts     対局の進行（CPUの手番・持ち時間・記録の保存）
   screens/
@@ -49,6 +52,11 @@ tests/                 Nodeで直接走るテスト（27件）
 
 ### 設計上の要点
 
+表示は日本語と英語を切り替えられる。初回は端末の言語設定に合わせ、
+以降は選んだ言語を覚える。文言は `src/i18n` にだけ置き、
+`src/game/` と `src/ui/` は文言を持たない（エンジンは `'cannotPlace'` のような
+コードを返す）。
+
 **`src/game/` は React Native を一切importしていない。**
 Node でもそのまま動くので、v1.1でオンライン対戦を足すときに
 同じファイルをサーバー側でも使える。これによって
@@ -64,7 +72,8 @@ npm install
 
 npm test           # テスト（27件）
 npm run typecheck  # 型チェック（アプリ側とテスト側の両方）
-npm start          # Expo 開発サーバー。QRをiPhoneの Expo Go で読む
+npm start          # Expo 開発サーバー
+npm run start:tunnel  # WSL2 からiPhoneで見るときはこちら（トンネル経由）
 
 npx expo export --platform ios   # iOS向けにバンドルできるか確認（Mac不要）
 python3 tools/make-icons.py      # アイコンを作り直す

@@ -10,6 +10,7 @@ import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import type { Difficulty } from './src/game/config';
+import { I18nProvider } from './src/i18n';
 import { GameScreen } from './src/screens/GameScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import type { GameMode } from './src/hooks/useGame';
@@ -27,21 +28,23 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <View style={styles.root}>
-        <StatusBar style="light" />
-        {playing ? (
-          <GameScreen
-            key={`${playing.mode}-${playing.difficulty}-${playing.round}`}
-            mode={playing.mode}
-            difficulty={playing.difficulty}
-            onExit={() => setPlaying(null)}
-          />
-        ) : (
-          <HomeScreen
-            onStart={(mode, difficulty) => setPlaying({ mode, difficulty, round: Date.now() })}
-          />
-        )}
-      </View>
+      <I18nProvider>
+        <View style={styles.root}>
+          <StatusBar style="light" />
+          {playing ? (
+            <GameScreen
+              key={`${playing.mode}-${playing.difficulty}-${playing.round}`}
+              mode={playing.mode}
+              difficulty={playing.difficulty}
+              onExit={() => setPlaying(null)}
+            />
+          ) : (
+            <HomeScreen
+              onStart={(mode, difficulty) => setPlaying({ mode, difficulty, round: Date.now() })}
+            />
+          )}
+        </View>
+      </I18nProvider>
     </SafeAreaProvider>
   );
 }

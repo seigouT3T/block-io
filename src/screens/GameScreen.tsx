@@ -19,11 +19,11 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { DIFFICULTY_LABEL } from '../game/ai';
 import { CONFIG, type Difficulty } from '../game/config';
-import { canPlace, reasonText } from '../game/engine';
+import { canPlace, type EndReason } from '../game/engine';
 import { PIECES } from '../game/pieces';
 import { CPU_SEAT, MY_SEAT, useGame, type GameMode } from '../hooks/useGame';
+import { useI18n } from '../i18n';
 import { Board, type BoardPreview, type BoardRect } from '../ui/Board';
 import { boardTargetFor, ghostPosition, previewCells } from '../ui/dragMath';
 import { Hand, type Grab } from '../ui/Hand';
@@ -50,6 +50,7 @@ interface DragState {
 export function GameScreen({ mode, difficulty, onExit }: Props) {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
+  const { t } = useI18n();
   const game = useGame(mode, difficulty);
   const { state } = game;
 
@@ -135,8 +136,8 @@ export function GameScreen({ mode, difficulty, onExit }: Props) {
     if (!released || !released.target || !released.valid) return;
 
     const error = game.place(released.handIndex, released.target.row, released.target.col);
-    if (error) showToast(error);
-  }, [game, showToast, putDrag]);
+    if (error) showToast(t.error[error]);
+  }, [game, showToast, putDrag, t]);
 
   /* ------------------------------------------------ 仮表示 */
 
@@ -164,17 +165,15 @@ export function GameScreen({ mode, difficulty, onExit }: Props) {
   /** 手札の上に出す案内 */
   let handLabel: string;
   if (game.revealing && state.stuckHand.length > 0) {
-    handLabel = iLost
-      ? '赤いピースを置ける場所が、盤面にありませんでした'
-      : '相手は赤いピースを置けませんでした';
+    handLabel = iLost ? t.game.stuckYou : t.game.stuckThem;
   } else if (state.finished) {
-    handLabel = '対戦終了';
+    handLabel = t.game.matchOver;
   } else if (!versus) {
-    handLabel = `残り ${remaining} 枚（すべて置くと次が配られます）`;
+    handLabel = t.game.handSolo(remaining);
   } else if (game.myTurn) {
-    handLabel = `あなたの手札　残り ${remaining} 枚`;
+    handLabel = t.game.handYours(remaining);
   } else {
-    handLabel = `相手の手札　残り ${remaining} 枚`;
+    handLabel = t.game.handTheirs(remaining);
   }
 
   return (
@@ -182,10 +181,10 @@ export function GameScreen({ mode, difficulty, onExit }: Props) {
       {/* ------------------------------------------------ 上段 */}
       <View style={styles.header}>
         <Pressable onPress={onExit} hitSlop={12} style={styles.backButton}>
-          <Text style={styles.backText}>‹ もどる</Text>
+          <Text style={styles.backText}>{t.common.back}</Text>
         </Pressable>
         <Text style={styles.headerTitle}>
-          {versus ? `CPU対戦・${DIFFICULTY_LABEL[difficulty]}` : 'ひとりで練習'}
+          {versus ? t.game.cpuTitle(t.difficulty[difficulty]) : t.game.soloTitle}
         </Text>
         <View style={styles.backButton} />
       </View>
@@ -194,15 +193,15 @@ export function GameScreen({ mode, difficulty, onExit }: Props) {
       {versus ? (
         <View style={styles.players}>
           <ScoreCard
-            name="あなた"
+            name={t.game.you}
             score={myScore}
             color={seatColor(MY_SEAT)}
             active={state.current === MY_SEAT && !state.finished}
             dead={!state.alive[MY_SEAT]}
           />
-          <Text style={styles.vs}>VS</Text>
+          <Text style={styles.vs}>{t.common.vs}</Text>
           <ScoreCard
-            name={`CPU（${DIFFICULTY_LABEL[difficulty]}）`}
+            name={t.game.cpu(t.difficulty[difficulty])}
             score={cpuScore}
             color={seatColor(CPU_SEAT)}
             active={state.current === CPU_SEAT && !state.finished}
@@ -212,11 +211,11 @@ export function GameScreen({ mode, difficulty, onExit }: Props) {
       ) : (
         <View style={styles.soloScore}>
           <View>
-            <Text style={styles.soloScoreLabel}>スコア</Text>
+            <Text style={styles.soloScoreLabel}>{t.game.score}</Text>
             <Text style={styles.soloScoreValue}>{myScore}</Text>
           </View>
           <View style={styles.soloBest}>
-            <Text style={styles.soloScoreLabel}>最高</Text>
+            <Text style={styles.soloScoreLabel}>{t.game.best}</Text>
             <Text style={styles.soloBestValue}>{Math.max(game.best, myScore)}</Text>
           </View>
         </View>
@@ -226,12 +225,12 @@ export function GameScreen({ mode, difficulty, onExit }: Props) {
       <View style={styles.turnArea}>
         <Text style={[styles.turnLabel, { color: state.finished ? COLORS.textMuted : turnColor }]}>
           {state.finished
-            ? (versus ? (iWon ? '勝ち' : '負け') : 'おしまい')
+            ? (versus ? (iWon ? t.game.won : t.game.lost) : t.game.soloOver)
             : game.cpuBusy
-              ? '相手が置いています…'
+              ? t.game.cpuThinking
               : versus
-                ? (game.myTurn ? 'あなたの手番' : '相手の手番')
-                : `${state.turnNumber} 手目`}
+                ? (game.myTurn ? t.game.yourTurn : t.game.theirTurn)
+                : t.game.turnNumber(state.turnNumber)}
         </Text>
         {versus && game.remainingMs !== null ? (
           <View style={styles.timerRow}>
@@ -244,7 +243,7 @@ export function GameScreen({ mode, difficulty, onExit }: Props) {
               />
             </View>
             <Text style={[styles.timerText, urgent && { color: COLORS.ng }]}>
-              {(game.remainingMs / 1000).toFixed(1)}秒
+              {t.game.seconds((game.remainingMs / 1000).toFixed(1))}
             </Text>
           </View>
         ) : (
@@ -286,15 +285,15 @@ export function GameScreen({ mode, difficulty, onExit }: Props) {
       <View style={styles.footer}>
         {state.finished ? (
           <Pressable style={[styles.button, styles.buttonPrimary]} onPress={game.restart}>
-            <Text style={styles.buttonPrimaryText}>もう一度</Text>
+            <Text style={styles.buttonPrimaryText}>{t.common.playAgain}</Text>
           </Pressable>
         ) : versus ? (
           <Pressable style={styles.button} onPress={game.resign}>
-            <Text style={styles.buttonText}>投了</Text>
+            <Text style={styles.buttonText}>{t.game.resign}</Text>
           </Pressable>
         ) : (
           <Pressable style={styles.button} onPress={game.restart}>
-            <Text style={styles.buttonText}>やり直す</Text>
+            <Text style={styles.buttonText}>{t.game.restart}</Text>
           </Pressable>
         )}
       </View>
@@ -314,7 +313,7 @@ export function GameScreen({ mode, difficulty, onExit }: Props) {
         <ResultOverlay
           versus={versus}
           won={iWon}
-          reason={reasonText(state.reason)}
+          reason={state.reason}
           iLost={iLost}
           myScore={myScore}
           cpuScore={cpuScore}
@@ -377,7 +376,7 @@ function ResultOverlay({
 }: {
   versus: boolean;
   won: boolean;
-  reason: string;
+  reason: EndReason | null;
   iLost: boolean;
   myScore: number;
   cpuScore: number;
@@ -387,6 +386,7 @@ function ResultOverlay({
   onAgain: () => void;
   onExit: () => void;
 }) {
+  const { t } = useI18n();
   const fade = useRef(new Animated.Value(0)).current;
   Animated.timing(fade, { toValue: 1, duration: 220, useNativeDriver: true }).start();
 
@@ -396,36 +396,41 @@ function ResultOverlay({
     <Animated.View style={[styles.overlay, { opacity: fade }]}>
       <View style={styles.overlayCard}>
         <Text style={[styles.overlayEyebrow, { color: versus ? (won ? COLORS.ok : COLORS.ng) : COLORS.gold }]}>
-          {versus ? (won ? 'WIN' : 'LOSE') : 'RESULT'}
+          {versus ? (won ? t.result.eyebrowWin : t.result.eyebrowLose) : t.result.eyebrowSolo}
         </Text>
         <Text style={styles.overlayTitle}>
-          {versus ? (won ? '勝ち' : '負け') : `スコア ${myScore}`}
+          {versus ? (won ? t.result.titleWin : t.result.titleLose) : t.result.titleSolo(myScore)}
         </Text>
         <Text style={styles.overlayReason}>
-          {versus
-            ? `${iLost ? 'あなた' : '相手'}が${reason}（${turns}手）`
-            : `${turns}手で${reason}`}
+          {versus ? t.result.versusReason(iLost, reason, turns) : t.result.soloReason(turns)}
         </Text>
 
-        {newBest ? <Text style={styles.overlayBest}>自己最高記録！</Text> : null}
+        {newBest ? <Text style={styles.overlayBest}>{t.result.newBest}</Text> : null}
 
         <View style={styles.overlayRows}>
           {versus ? (
             <>
-              <OverlayRow label="あなたのスコア" value={String(myScore)} color={seatColor(MY_SEAT)} />
-              <OverlayRow label="相手のスコア" value={String(cpuScore)} color={seatColor(CPU_SEAT)} />
-              <OverlayRow label="通算" value={`${record.wins}勝 ${record.losses}敗`} />
+              <OverlayRow label={t.result.yourScore} value={String(myScore)} color={seatColor(MY_SEAT)} />
+              <OverlayRow label={t.result.theirScore} value={String(cpuScore)} color={seatColor(CPU_SEAT)} />
+              <OverlayRow
+                label={t.result.totalRecord}
+                value={t.result.recordValue(record.wins, record.losses)}
+              />
             </>
           ) : (
-            <OverlayRow label="最高スコア" value={String(Math.max(best, myScore))} color={COLORS.gold} />
+            <OverlayRow
+              label={t.result.bestScore}
+              value={String(Math.max(best, myScore))}
+              color={COLORS.gold}
+            />
           )}
         </View>
 
         <Pressable style={[styles.button, styles.buttonPrimary, styles.overlayButton]} onPress={onAgain}>
-          <Text style={styles.buttonPrimaryText}>もう一度</Text>
+          <Text style={styles.buttonPrimaryText}>{t.common.playAgain}</Text>
         </Pressable>
         <Pressable style={[styles.button, styles.overlayButton]} onPress={onExit}>
-          <Text style={styles.buttonText}>メニューへ</Text>
+          <Text style={styles.buttonText}>{t.common.toMenu}</Text>
         </Pressable>
       </View>
     </Animated.View>

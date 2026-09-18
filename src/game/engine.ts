@@ -87,9 +87,23 @@ export interface PlaceOk {
   gained: number;
 }
 
+/**
+ * 置けなかった理由。
+ * 表示する文言はここには置かない（src/game は日本語・英語の切り替えを持たない）。
+ * 文言は src/i18n が対応表を持つ。
+ */
+export type PlaceError =
+  | 'finished'        // 対戦がすでに終わっている
+  | 'eliminated'      // その人は脱落済み
+  | 'notYourTurn'     // 手番ではない
+  | 'badHandIndex'    // 手札の指定が不正
+  | 'alreadyUsed'     // そのピースは置かれている
+  | 'badPosition'     // 座標の指定が不正
+  | 'cannotPlace';    // そのマスには置けない
+
 export interface PlaceFail {
   ok: false;
-  error: string;
+  error: PlaceError;
 }
 
 export type PlaceResult = PlaceOk | PlaceFail;
@@ -324,21 +338,21 @@ export function placePiece(
   row: number,
   col: number
 ): PlaceResult {
-  if (state.finished) return { ok: false, error: 'この対戦はすでに終わっています' };
-  if (!state.alive[seat]) return { ok: false, error: 'あなたは既に脱落しています' };
-  if (seat !== state.current) return { ok: false, error: 'あなたの手番ではありません' };
+  if (state.finished) return { ok: false, error: 'finished' };
+  if (!state.alive[seat]) return { ok: false, error: 'eliminated' };
+  if (seat !== state.current) return { ok: false, error: 'notYourTurn' };
   if (!Number.isInteger(handIndex) || handIndex < 0 || handIndex >= state.hand.length) {
-    return { ok: false, error: '手札の指定が不正です' };
+    return { ok: false, error: 'badHandIndex' };
   }
   const item = state.hand[handIndex];
-  if (item.used) return { ok: false, error: 'そのピースは既に置かれています' };
+  if (item.used) return { ok: false, error: 'alreadyUsed' };
   if (!Number.isInteger(row) || !Number.isInteger(col)) {
-    return { ok: false, error: '置く場所の指定が不正です' };
+    return { ok: false, error: 'badPosition' };
   }
 
   const piece = PIECES[item.pieceId];
   if (!canPlace(state.board, piece, row, col)) {
-    return { ok: false, error: 'そこには置けません' };
+    return { ok: false, error: 'cannotPlace' };
   }
 
   // マスの値は「置いた人の席番号+1」。誰のブロックかを色で表せるようにする
@@ -397,15 +411,4 @@ export function remainingHand(state: GameState): { index: number; piece: Piece }
     if (!item.used) list.push({ index, piece: PIECES[item.pieceId] });
   });
   return list;
-}
-
-/** 決着理由を日本語にする */
-export function reasonText(reason: EndReason | null): string {
-  switch (reason) {
-    case 'stuck':      return 'ピースを置けなくなった';
-    case 'timeout':    return '時間切れ';
-    case 'disconnect': return '接続が切れた';
-    case 'resign':     return '投了';
-    default:           return '終了';
-  }
 }

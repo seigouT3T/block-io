@@ -315,19 +315,6 @@ export function thinkDelayMs(difficulty: Difficulty): number {
   }
 }
 
-/** 難易度の表示名 */
-export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
-  easy: 'やさしい',
-  normal: 'ふつう',
-  hard: 'てごわい',
-};
-
-/** 難易度の説明 */
-export const DIFFICULTY_NOTE: Record<Difficulty, string> = {
-  easy: '置ける場所から適当に選ぶ',
-  normal: '盤面を整えながら置いてくる',
-  hard: 'あなたが置けなくなる形を狙ってくる',
-};
-
-/** 手番あたりの持ち時間（秒）。ソロは時間制限なし */
-export const TURN_SECONDS = CONFIG.TURN_SECONDS;
+// 難易度の表示名と説明は src/i18n に置いてある。
+// src/game 以下は表示する文言を持たない（日本語・英語の切り替えがあるため、
+// またサーバ側でそのまま動かせるようにしておくため）。

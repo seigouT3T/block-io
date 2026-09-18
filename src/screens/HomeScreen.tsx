@@ -12,9 +12,9 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { DIFFICULTY_LABEL, DIFFICULTY_NOTE } from '../game/ai';
 import type { Difficulty } from '../game/config';
 import type { GameMode } from '../hooks/useGame';
+import { LANGS, useI18n } from '../i18n';
 import { COLORS, RADIUS, SPACING, seatColor } from '../ui/theme';
 
 const DIFFICULTIES: Difficulty[] = ['easy', 'normal', 'hard'];
@@ -25,6 +25,7 @@ interface Props {
 
 export function HomeScreen({ onStart }: Props) {
   const insets = useSafeAreaInsets();
+  const { t, lang, setLang } = useI18n();
   const [difficulty, setDifficulty] = useState<Difficulty>('normal');
   const [record, setRecord] = useState({ wins: 0, losses: 0 });
   const [soloBest, setSoloBest] = useState(0);
@@ -53,9 +54,28 @@ export function HomeScreen({ onStart }: Props) {
       style={styles.root}
       contentContainerStyle={[
         styles.content,
-        { paddingTop: insets.top + SPACING.xl, paddingBottom: insets.bottom + SPACING.xl },
+        { paddingTop: insets.top + SPACING.lg, paddingBottom: insets.bottom + SPACING.xl },
       ]}
     >
+      {/* ------------------------------------------------ 言語切り替え */}
+      <View style={styles.langRow}>
+        {LANGS.map((code) => {
+          const selected = code === lang;
+          return (
+            <Pressable
+              key={code}
+              onPress={() => setLang(code)}
+              hitSlop={8}
+              style={[styles.langButton, selected && styles.langButtonOn]}
+            >
+              <Text style={[styles.langLabel, selected && styles.langLabelOn]}>
+                {code === 'ja' ? '日本語' : 'English'}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
       {/* ------------------------------------------------ 表題 */}
       <View style={styles.titleBlock}>
         <View style={styles.logoRow}>
@@ -64,33 +84,22 @@ export function HomeScreen({ onStart }: Props) {
           <View style={[styles.logoBlock, { backgroundColor: seatColor(0) }]} />
         </View>
         <Text style={styles.title}>block.io</Text>
-        <Text style={styles.tagline}>1つの盤面を取り合うブロックパズル</Text>
+        <Text style={styles.tagline}>{t.home.tagline}</Text>
       </View>
 
       {/* ------------------------------------------------ 遊び方 */}
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>遊び方</Text>
-        <Rule
-          index="1"
-          text="8×8の盤面を相手と共有します。自分が置いたブロックは青緑、相手のブロックは桃色で残ります。"
-        />
-        <Rule
-          index="2"
-          text="手番が来たら、配られた3枚をすべて盤面に置きます。行か列が埋まると、その列が消えます。"
-        />
-        <Rule
-          index="3"
-          text="配られた手札をどこにも置けなくなった人が負け。相手が置きにくい形を残すのが狙い目です。"
-        />
-        <Text style={styles.ruleNote}>
-          消すと盤面が空きますが、その空きは次に置く相手も使えます。消すか、埋めて詰ませるかの読み合いになります。
-        </Text>
+        <Text style={styles.cardTitle}>{t.home.howToPlay}</Text>
+        {t.home.rules.map((text, index) => (
+          <Rule key={index} index={String(index + 1)} text={text} />
+        ))}
+        <Text style={styles.ruleNote}>{t.home.ruleNote}</Text>
       </View>
 
       {/* ------------------------------------------------ CPU対戦 */}
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>CPU対戦</Text>
-        <Text style={styles.cardNote}>相手の強さを選んでください</Text>
+        <Text style={styles.cardTitle}>{t.home.cpuSection}</Text>
+        <Text style={styles.cardNote}>{t.home.chooseDifficulty}</Text>
 
         <View style={styles.difficultyRow}>
           {DIFFICULTIES.map((d) => {
@@ -102,35 +111,31 @@ export function HomeScreen({ onStart }: Props) {
                 style={[styles.difficultyButton, selected && styles.difficultyButtonOn]}
               >
                 <Text style={[styles.difficultyLabel, selected && styles.difficultyLabelOn]}>
-                  {DIFFICULTY_LABEL[d]}
+                  {t.difficulty[d]}
                 </Text>
               </Pressable>
             );
           })}
         </View>
-        <Text style={styles.difficultyNote}>{DIFFICULTY_NOTE[difficulty]}</Text>
+        <Text style={styles.difficultyNote}>{t.difficultyNote[difficulty]}</Text>
 
         <Pressable style={[styles.button, styles.buttonPrimary]} onPress={() => onStart('cpu', difficulty)}>
-          <Text style={styles.buttonPrimaryText}>対戦をはじめる</Text>
+          <Text style={styles.buttonPrimaryText}>{t.home.startMatch}</Text>
         </Pressable>
 
         {record.wins + record.losses > 0 ? (
-          <Text style={styles.recordText}>
-            通算 {record.wins}勝 {record.losses}敗
-          </Text>
+          <Text style={styles.recordText}>{t.home.record(record.wins, record.losses)}</Text>
         ) : null}
       </View>
 
       {/* ------------------------------------------------ ソロ */}
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>ひとりで練習</Text>
-        <Text style={styles.cardNote}>
-          持ち時間なし。詰むまでスコアを伸ばします。置き方を試すのに向いています。
-        </Text>
+        <Text style={styles.cardTitle}>{t.home.soloSection}</Text>
+        <Text style={styles.cardNote}>{t.home.soloNote}</Text>
         <Pressable style={styles.button} onPress={() => onStart('solo', difficulty)}>
-          <Text style={styles.buttonText}>練習をはじめる</Text>
+          <Text style={styles.buttonText}>{t.home.startSolo}</Text>
         </Pressable>
-        {soloBest > 0 ? <Text style={styles.recordText}>最高スコア {soloBest}</Text> : null}
+        {soloBest > 0 ? <Text style={styles.recordText}>{t.home.bestScore(soloBest)}</Text> : null}
       </View>
     </ScrollView>
   );
@@ -149,11 +154,29 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: COLORS.bg },
   content: { paddingHorizontal: SPACING.lg, gap: SPACING.lg },
 
+  langRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: SPACING.xs },
+  langButton: {
+    paddingVertical: 5,
+    paddingHorizontal: SPACING.md,
+    borderRadius: RADIUS.pill,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  langButtonOn: { borderColor: COLORS.ok, backgroundColor: 'rgba(53,208,186,0.12)' },
+  langLabel: { color: COLORS.textFaint, fontSize: 12, fontWeight: '700' },
+  langLabelOn: { color: COLORS.ok },
+
   titleBlock: { alignItems: 'center', gap: SPACING.xs },
   logoRow: { flexDirection: 'row', gap: 5, marginBottom: SPACING.sm },
   logoBlock: { width: 18, height: 18, borderRadius: 5 },
   title: { color: COLORS.text, fontSize: 36, fontWeight: '800', letterSpacing: -0.5 },
-  tagline: { color: COLORS.textMuted, fontSize: 14, fontWeight: '600' },
+  tagline: {
+    color: COLORS.textMuted,
+    fontSize: 14,
+    fontWeight: '600',
+    textAlign: 'center',
+    lineHeight: 20,
+  },
 
   card: {
     backgroundColor: COLORS.surface,
