@@ -55,6 +55,10 @@ export function GameScreen({ mode, difficulty, onExit }: Props) {
 
   const boardRect = useRef<BoardRect | null>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
+  // 離した瞬間の値を、描画の更新関数の外から読むために持つ。
+  // setDrag の更新関数の中で置く処理を呼ぶと、Reactが更新関数を
+  // 2回実行する場面（開発時のStrictModeなど）で二重に置かれてしまう。
+  const dragRef = useRef<DragState | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -84,13 +88,19 @@ export function GameScreen({ mode, difficulty, onExit }: Props) {
     return boardTargetFor(page, grab, rect, DRAG_LIFT);
   }, []);
 
+  /** ドラッグ状態を、描画用と ref の両方に入れる */
+  const putDrag = useCallback((next: DragState | null) => {
+    dragRef.current = next;
+    setDrag(next);
+  }, []);
+
   const onDragStart = useCallback(
     (handIndex: number, grab: Grab, page: { x: number; y: number }) => {
       const item = state.hand[handIndex];
       if (!item || item.used) return;
       const target = targetFor(page, grab);
       const piece = PIECES[item.pieceId];
-      setDrag({
+      putDrag({
         handIndex,
         grab,
         page,
@@ -98,37 +108,35 @@ export function GameScreen({ mode, difficulty, onExit }: Props) {
         valid: target ? canPlace(state.board, piece, target.row, target.col) : false,
       });
     },
-    [state, targetFor]
+    [state, targetFor, putDrag]
   );
 
   const onDragMove = useCallback(
     (page: { x: number; y: number }) => {
-      setDrag((prev) => {
-        if (!prev) return prev;
-        const item = state.hand[prev.handIndex];
-        if (!item) return prev;
-        const target = targetFor(page, prev.grab);
-        const piece = PIECES[item.pieceId];
-        return {
-          ...prev,
-          page,
-          target,
-          valid: target ? canPlace(state.board, piece, target.row, target.col) : false,
-        };
+      const prev = dragRef.current;
+      if (!prev) return;
+      const item = state.hand[prev.handIndex];
+      if (!item) return;
+      const target = targetFor(page, prev.grab);
+      const piece = PIECES[item.pieceId];
+      putDrag({
+        ...prev,
+        page,
+        target,
+        valid: target ? canPlace(state.board, piece, target.row, target.col) : false,
       });
     },
-    [state, targetFor]
+    [state, targetFor, putDrag]
   );
 
   const onDragEnd = useCallback(() => {
-    setDrag((prev) => {
-      if (prev && prev.target && prev.valid) {
-        const error = game.place(prev.handIndex, prev.target.row, prev.target.col);
-        if (error) showToast(error);
-      }
-      return null;
-    });
-  }, [game, showToast]);
+    const released = dragRef.current;
+    putDrag(null);
+    if (!released || !released.target || !released.valid) return;
+
+    const error = game.place(released.handIndex, released.target.row, released.target.col);
+    if (error) showToast(error);
+  }, [game, showToast, putDrag]);
 
   /* ------------------------------------------------ 仮表示 */
 

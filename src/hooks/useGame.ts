@@ -80,6 +80,9 @@ export function useGame(mode: GameMode, difficulty: Difficulty): UseGameResult {
   // 片付けるべきタイマーをまとめて覚えておく
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const savedRef = useRef(false);
+  // CPUの手番をどこまで進めたか。同じ手番で2回動き出して
+  // 2枚置かれてしまうのを防ぐ
+  const cpuTurnRef = useRef<number | null>(null);
 
   const later = useCallback((fn: () => void, ms: number) => {
     const id = setTimeout(fn, ms);
@@ -163,6 +166,10 @@ export function useGame(mode: GameMode, difficulty: Difficulty): UseGameResult {
     if (mode !== 'cpu') return;
     const st = stateRef.current;
     if (st.finished || st.current !== CPU_SEAT) return;
+
+    // この手番はもう動かしている
+    if (cpuTurnRef.current === st.turnNumber) return;
+    cpuTurnRef.current = st.turnNumber;
 
     setCpuBusy(true);
     const plan = planTurn(st, CPU_SEAT, difficulty);
@@ -262,6 +269,7 @@ export function useGame(mode: GameMode, difficulty: Difficulty): UseGameResult {
   const restart = useCallback(() => {
     clearTimers();
     savedRef.current = false;
+    cpuTurnRef.current = null;
     stateRef.current = createState(mode);
     setLastClear(null);
     setCpuBusy(false);
