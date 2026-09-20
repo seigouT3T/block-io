@@ -88,6 +88,7 @@ block.io は、ひとつの盤面を相手と奪い合うブロックパズル�
 ・通信は一切しません。機内モードでも遊べます
 ・広告なし、App内課金なし
 ・アカウント登録なし。起動してすぐ遊べます
+・日本語と英語に対応
 ・33種類のピース形（1マスから5マス、四角・カギ形・T字・L字・S/Z）
 
 ■ ルールのまとめ
@@ -114,6 +115,128 @@ block.io は、ひとつの盤面を相手と奪い合うブロックパズル�
 
 ---
 
+## 英語ローカライズ（English）
+
+アプリが日英対応になったので、App Store Connect の「Appローカリゼーション」で
+**English (U.S.) を追加する**。日本語が主言語、英語が追加言語。
+
+追加しないと英語圏の検索に出ず、説明文も日本語のまま表示される。
+
+### 基本情報（English）
+
+| 欄 | 入力する内容 |
+|---|---|
+| App Name（30字以内） | `block.io` |
+| Subtitle（30字以内） | `Two players, one shared board` （29字） |
+
+### Promotional Text（170字以内）
+
+```
+One board, shared. Every block your opponent drops eats into the space you have left.
+Run out of places to play and you lose. Three CPU difficulties. No ads, no account, works offline.
+```
+
+### Description（4000字以内）
+
+```
+block.io is a block puzzle you play against someone else — on the same board.
+
+WHAT MAKES IT DIFFERENT
+
+There is one 8x8 board, and you share it. Your blocks stay teal, your opponent's stay pink,
+and both sit there for the rest of the match. Every piece they place eats into the space you
+have left.
+
+There is only one way to lose: you are dealt three pieces and none of them fit anywhere.
+You do not win on score. You win by leaving your opponent a board they cannot play on.
+
+CLEAR, OR TRAP THEM
+
+Fill a row or a column and it clears. But clearing opens the board up — and that space is
+there for your opponent too, because they play next.
+
+The move that saves you saves them. Fill the board instead, scatter the gaps small enough
+that nothing large fits, and your opponent is the one who runs out. Fill too much and you
+are the one with nowhere to go on your next turn.
+
+That is the whole game: do you clear, or do you squeeze?
+
+THREE CPU OPPONENTS
+
+Easy — drops pieces wherever they fit
+Normal — plays to keep the board in its own favour
+Ruthless — hunts for the board you cannot play on
+
+Ruthless works out the chance that you can place whatever piece you draw next, and picks
+the move that makes that chance as low as it can. It will start closing the board on you
+early.
+
+PRACTICE ALONE
+
+No clock, no opponent. Keep placing until you run out of moves. Good for learning the
+thirty-three piece shapes and how lines come together.
+
+ALSO
+
+- No network connection at all. Works in airplane mode
+- No ads, no in-app purchases
+- No account, no sign-up. Open it and play
+- Japanese and English
+- Thirty-three piece shapes, from single squares to five-square lines, squares, corners,
+  T, L, S and Z
+
+THE RULES
+
+1. You share one 8x8 board with your opponent
+2. On your turn, place all three pieces you are dealt
+3. Any row or column that fills up clears
+4. You get 30 seconds per turn. Run out and you lose
+5. If none of your pieces fit anywhere, you lose
+```
+
+### Keywords（100字以内・カンマ区切り・スペースなし）
+
+```
+block puzzle,versus,2 player,brain,strategy,board game,offline,vs cpu,tactics,blocks,grid,duel
+```
+（94字）
+
+### What's New（English）
+
+```
+First release.
+
+- Play against the CPU at three difficulties
+- Practice mode with no clock
+- No network, no ads, no account
+```
+
+### 「Appの審査に関する情報」は英語で書く
+
+審査担当者は英語圏にいることが多い。日本語の文面とあわせて、
+**英語でも同じ内容を書いておく**ほうが確実に読まれる。
+
+```
+This app requires no login and works immediately on launch.
+It makes no network connections, so no connectivity is needed to review it.
+
+WHAT WE'D LIKE YOU TO NOTICE
+
+The core of this app is the CPU match mode. Both players share a single 8x8 board,
+and the blocks each side places remain on that same board. A player loses when none
+of the three pieces they are dealt can be placed anywhere.
+
+Unlike a conventional single-player block puzzle, the win condition is not score —
+it is making your opponent unable to move. Because the board is shared, clearing a
+line opens up space for your opponent as well, which is the central trade-off.
+
+"How to play" is available in the app under the More tab. CPU difficulty can be set
+in Settings; on the highest setting the CPU calculates which placement minimises the
+chance that the player can place their next piece.
+```
+
+---
+
 ## URL
 
 | 欄 | 入力する内容 |
@@ -122,8 +245,22 @@ block.io は、ひとつの盤面を相手と奪い合うブロックパズル�
 | プライバシーポリシーURL（必須） | `https://<<同上>>/privacy.html` |
 | マーケティングURL（任意） | 空欄でよい |
 
-個人登録では独自ドメインは不要。GitHub Pages に `docs/` を公開すれば両方まかなえる。
-公開前に `docs/privacy.html` の `<<YOUR_CONTACT_EMAIL>>` を自分の連絡先に置き換える。
+個人登録では独自ドメインは不要。**GitHub Pages に `docs/` を公開すれば両方まかなえる。**
+
+| ファイル | 用途 |
+|---|---|
+| `docs/index.html` | サポートURL。アプリの紹介・遊び方・問い合わせ先（日英） |
+| `docs/privacy.html` | プライバシーポリシーURL（日英） |
+
+### 公開の手順
+
+1. GitHubにリポジトリを作り、このプロジェクトを push する
+2. Settings → Pages → Source を「Deploy from a branch」、ブランチを `main`、
+   フォルダを **`/docs`** にする
+3. 数分後に `https://<ユーザー名>.github.io/<リポジトリ名>/` で見られるようになる
+
+**公開前に、2つのファイルの `<<YOUR_CONTACT_EMAIL>>` を自分の連絡先に置き換えること。**
+置き換えずに公開すると、審査で「サポート手段がない」と判断される可能性がある。
 
 ---
 
