@@ -389,6 +389,25 @@ EUを外していても App Store Connect 上で申告欄は埋める。
 | 5 | 結果画面（WIN） | |
 | 6 | メニュー画面（遊び方が読める） | ルールの説明 |
 
+### 撮影済み（docs/screenshots/）
+
+| # | ファイル | 内容 |
+|---|---|---|
+| 1 | `01.png` | 両色が混ざった盤面＋ライン消滅の瞬間（白く光る列）|
+| 2 | `02.png` | あなたの手番・手札3枚 |
+| 3 | `03.png` | ドラッグ中 ※置けない状態で撮れているので、置ける状態で撮り直したい |
+| 4 | `04.png` | 相手が置けなくなった（赤く光る手札）|
+| 5 | `05.png` | 結果画面（WIN）|
+| 6 | `06.png` | ホーム画面 |
+
+元画像は `screenshots-src/`。並べ替えや再生成はこれを使う:
+
+```bash
+python3 tools/make-screenshots.py screenshots-src docs/screenshots
+```
+
+**1枚目が検索結果に出る。** 盤面に青緑と桃色が混ざった画像にすること。
+
 ### 撮り方（Macなしの場合）
 
 1. `eas build --profile preview --platform ios` で実機用ビルドを作り、iPhoneに入れる
