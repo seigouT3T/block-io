@@ -257,6 +257,52 @@ Apple側の処理待ち。10〜30分は待つ。
 
 ---
 
+## 審査を通さずに更新する（EAS Update）
+
+`expo-updates` を入れてあるので、**JavaScriptの変更だけなら審査なしで配信できる**。
+
+```bash
+eas update --branch production --message "手札の大きさを調整"
+```
+
+Appleが認めている根拠は、ネイティブ層が変わらないこと。
+
+> App Store Review Guideline 3.3.2 permits executing downloaded code through Apple's own
+> frameworks when it does not change the app's primary purpose or introduce features you
+> did not disclose in review. **Bug fixes, copy changes, and layout tweaks are firmly inside the lines.**
+
+| 変更内容 | OTAで配信できるか |
+|---|---|
+| UIの調整・レイアウト・色 | ○ |
+| 文言の修正・翻訳の直し | ○ |
+| CPUの強さの調整、ルールの数値 | ○ |
+| バグ修正・画面の追加 | ○ |
+| **ネイティブモジュールの追加（AdMob など）** | ✕ ビルドと審査が必要 |
+| **権限の追加・iOS最低バージョンの変更** | ✕ ビルドと審査が必要 |
+| **アプリの主目的を変える機能** | ✕ ガイドライン違反 |
+
+`runtimeVersion` は `sdkVersion` 方式にしてある。Expo SDK を上げると
+互換性が切れるので、そのときは新しいバイナリのビルドと審査が必要になる。
+
+### 最初のビルドの前にやること
+
+`eas build` か `eas update:configure` を初めて実行すると、
+EAS のプロジェクトが作られて `app.json` に配信先のURLと
+プロジェクトIDが書き込まれる。**それまでOTA配信は動かない**（設定だけ入れてある状態）。
+
+### 審査なしで変えられるストア情報
+
+**プロモーションテキスト（170字）だけは、審査もバイナリも不要で即時反映される。**
+
+> Promotional text can be edited directly in App Store Connect and goes live immediately
+> — no new build, no App Review cycle.
+
+アプリ名・サブタイトル・キーワード・説明文・スクリーンショットは、
+いずれも新しいバージョンの提出＝審査が必要。
+**変わりうる情報はプロモーションテキストに寄せておく。**
+
+---
+
 ## v1.1：広告を入れるとき
 
 v1.0はあえて広告なしで出す。理由は
