@@ -2,6 +2,7 @@
   "expo": {
     "name": "block.io",
     "slug": "block-io",
+    "owner": "seigou",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -9,6 +10,15 @@
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0E1116",
     "primaryColor": "#35D0BA",
+    "runtimeVersion": {
+      "policy": "sdkVersion"
+    },
+    "updates": {
+      "enabled": true,
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 8000,
+      "url": "https://u.expo.dev/05d2cd59-c3c6-4760-a953-18e89be548be"
+    },
     "ios": {
       "bundleIdentifier": "com.seigou.blockio",
       "supportsTablet": false,
@@ -43,13 +53,10 @@
       ],
       "expo-localization"
     ],
-    "runtimeVersion": {
-      "policy": "sdkVersion"
-    },
-    "updates": {
-      "enabled": true,
-      "checkAutomatically": "ON_LOAD",
-      "fallbackToCacheTimeout": 8000
+    "extra": {
+      "eas": {
+        "projectId": "05d2cd59-c3c6-4760-a953-18e89be548be"
+      }
     }
   }
 }
