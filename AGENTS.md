@@ -102,7 +102,11 @@ npm run start:tunnel    # = expo start --tunnel
 
 - `docs/submission-runbook.md` … Macなしで公開するまでの手順
 - `docs/app-store-listing.md` … App Store Connect に貼る内容
-- `docs/privacy.html` … プライバシーポリシー（`<<YOUR_CONTACT_EMAIL>>` が未置換）
+- `docs/index.html` … サポートURL用のページ（アプリ紹介・遊び方・問い合わせ先。日英）
+- `docs/privacy.html` … プライバシーポリシー（日英）
+
+連絡先は `blockio.support@gmail.com`。GitHub Pages の `/docs` を公開すると、
+`index.html` がサポートURL、`privacy.html` がプライバシーポリシーURLになる。
 
 v1.0は通信を一切しない。これは意図的な判断で、
 アカウント削除機能（ガイドライン5.1.1(v)）とサーバー費用とサーバー障害リスクを

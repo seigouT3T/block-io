@@ -81,7 +81,7 @@ iOSのビルドだけは Expo のクラウド上のMacが代わりに行う。
 3. `https://<ユーザー名>.github.io/<リポジトリ名>/privacy.html` がプライバシーポリシーURLになる
 4. サポートURLは、連絡先を書いた簡単なページで足りる
 
-`docs/privacy.html` の `<<YOUR_CONTACT_EMAIL>>` を自分の連絡先に置き換えてから公開する。
+連絡先は `blockio.support@gmail.com` を記入済み。そのまま公開してよい。
 
 ## 2. このPCの準備
 
@@ -202,8 +202,9 @@ eas submit --profile production --platform ios
 2. **プロモーションテキスト・説明文・キーワード** → `docs/app-store-listing.md` から転記
 
 3. **サポートURL / プライバシーポリシーURL**
-   - `docs/privacy.html` の `<<YOUR_CONTACT_EMAIL>>` を自分の連絡先に置き換える
-   - GitHub Pages などに公開してURLを入力
+   - GitHub Pages で `/docs` を公開する（連絡先は記入済み）
+   - サポートURL: `https://<ユーザー名>.github.io/<リポジトリ名>/`
+   - プライバシーポリシーURL: 同上 + `/privacy.html`
 
 4. **App Privacy** → 「データを収集しません」を選ぶ（1問で終わる）
 
