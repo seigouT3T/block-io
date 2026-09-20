@@ -20,11 +20,11 @@ iOSのビルドだけは Expo のクラウド上のMacが代わりに行う。
 | 項目 | 費用 | 必須 |
 |---|---|---|
 | Apple Developer Program | 年額 12,980円 | **必須** |
-| 独自ドメイン | 年1,500円程度 | **必須**（組織登録・サポートURL・プライバシーポリシーURLを兼ねる）|
 | EAS Build | 無料枠あり（混雑時は待ち時間が長い） | 必須 |
-| D-U-N-S番号 | 0円（東京商工リサーチ経由） | 組織登録に必須 |
-| 開業届 | 0円 | 組織登録に必須 |
+| サイトの公開（GitHub Pages） | 0円 | 必須（プライバシーポリシーとサポートのURL）|
 | サーバー | 0円（v1.0は通信しないため） | 不要 |
+
+**実費は年12,980円だけ。**
 
 **Macは1度も必要ない。**
 
@@ -40,73 +40,48 @@ iOSのビルドだけは Expo のクラウド上のMacが代わりに行う。
 - 本人確認書類（運転免許証など。個人での登録では求められることがある）
 - 支払い用のクレジットカード
 
-### 決定：組織（Organization）として登録する
+### 決定：個人（Individual）として登録する
 
-**個人で登録すると本名がApp Storeの販売者名として公開される**ため、
-屋号で出せる組織アカウントで登録する方針にした。
+本名がApp Storeの販売者名として公開されることを了承したうえで、個人登録にした。
+屋号で出す組織登録も検討したが、開業届・D-U-N-S番号・独自ドメインのサイトと
+メールアドレスが必要で、1〜2週間かかるため見送った。
 
-| | 個人（Individual） | 組織（Organization）← これ |
+| | 個人（Individual）← これ | 組織（Organization） |
 |---|---|---|
-| ストアに表示される販売者名 | **自分の本名** | 屋号 |
-| 必要なもの | 本人確認書類 | 開業届・屋号・D-U-N-S番号・独自ドメインのサイトとメール |
+| ストアに表示される販売者名 | **本名** | 屋号・法人名 |
+| 必要なもの | Apple ID・本人確認書類・カード | 開業届・屋号・D-U-N-S番号・独自ドメインのサイトとメール |
 | 登録までの目安 | 即日〜数日 | 1〜2週間 |
+| 追加費用 | なし | ドメイン代 年1,500円程度 |
 
-> **個人で先に登録して後から組織へ移行するのは避ける。**
-> 移行しても販売者名が本名のまま残るという報告がAppleの開発者フォーラムにある。
-> 最初から組織で登録するほうが確実。
-> <https://developer.apple.com/forums/thread/813734>
+#### 了承した内容
 
-#### Appleの規定と実際の運用のずれ
+- 本名がApp Storeの製品ページに「販売者」として表示され、検索にかかる
+- AppBrain / Sensor Tower などのアプリ情報サイトが自動で転載する
+- **あとから組織アカウントへ移行しても、販売者名が本名のまま残るという報告がある**
+  （<https://developer.apple.com/forums/thread/813734>）。実質的に取り消せないものとして扱う
 
-Appleの公式規定は、個人事業主は組織登録の対象外としている。
+#### 広告を入れるときの注意（重要）
 
-> "If you are a sole proprietor/single-person business, you must join as an individual
-> and your legal name will appear as the seller."
->
-> "We don't accept DBAs, fictitious businesses, trade names, or branches."
+個人アカウントで広告収入があると、EUのデジタルサービス法（DSA）上
+**トレーダー**に該当し、Appleは製品ページに**住所と電話番号**を公開する義務を負う。
+個人なので、それは**自宅住所と個人の電話番号**になる。
 
-日本の個人事業主は法人格を持たず、屋号は trade name にあたるので、
-文面どおりなら対象外。ただし**開業届 + 屋号 + D-U-N-S番号で組織登録できた記録が
-2026年に複数公開されている**。D-U-N-S番号の登録内容が事業体の証明として通るためとみられる。
+**EU27カ国を配信対象から外す方針を必ず維持すること**（`docs/app-store-listing.md` の
+「配信地域」の節）。公開の条件は配信地域なので、EUで配信しなければ公開されない。
 
-**グレーゾーンであり、落ちる可能性は残る**ことは承知して進める。
-落ちた場合は個人登録に切り替えられる（そのときは本名が出る）。
+名前が出ることと住所が出ることは別の判断。ここを混ぜない。
 
-#### 手順
+### サポートURLとプライバシーポリシーURL
 
-1. **開業届を税務署へ提出**（無料・e-Taxでも可）。ここで**屋号を決める**
-2. **D-U-N-S番号を申請** — 東京商工リサーチ（D&Bの日本窓口）経由
-   - 発行まで**最大5営業日**、D&BからAppleへの連携にさらに**最大2営業日**
-   - 2026年の実例では、申請から組織登録完了まで約12日
-3. **独自ドメインを取得し、サイトとメールを用意**（次の節）
-4. D-U-N-S番号が発行されたら、組織としてApple Developer Programに登録
+個人登録ではAppleに独自ドメインを求められないが、
+**App Storeへの提出には両方のURLが必須**。GitHub Pages で無料でまかなえる。
 
-### 独自ドメインのサイトとメール（組織登録の必須要件）
+1. GitHubにリポジトリを作り、`docs/privacy.html` を置く
+2. リポジトリの Settings → Pages で公開する
+3. `https://<ユーザー名>.github.io/<リポジトリ名>/privacy.html` がプライバシーポリシーURLになる
+4. サポートURLは、連絡先を書いた簡単なページで足りる
 
-Appleの要件は緩くない。
-
-> "Your organization's website must be **publicly available and functional**, and its domain name
-> must be associated with your organization. Links to social media webpages or websites that
-> **contain minimal content** or display a message from a domain registrar won't be accepted."
->
-> "Your work email address needs to be **associated with your organization's domain name**."
-
-つまり Gmail や Yahoo メールは使えず、プライバシーポリシー1枚だけのサイトも
-「中身が薄い」と見られる可能性がある。
-
-ただしドメインは1つで4役を兼ねられるので、追加費用は年1,500円程度で済む。
-
-```
-独自ドメイン
-  ├─ サイト本体      → 組織登録の「独自ドメインの実体あるサイト」要件
-  ├─ privacy.html    → App Store のプライバシーポリシーURL（必須）
-  ├─ support ページ  → App Store のサポートURL（必須）
-  └─ ドメインのメール → 組織登録の「組織ドメインのメールアドレス」要件
-```
-
-登録が承認されるまでビルドの署名ができないので、**ここから先に進めておく**とよい。
-
----
+`docs/privacy.html` の `<<YOUR_CONTACT_EMAIL>>` を自分の連絡先に置き換えてから公開する。
 
 ## 2. このPCの準備
 
@@ -121,14 +96,10 @@ eas whoami         # ログインできているか確認
 
 ### バンドルIDを決める
 
-`app.json` の `ios.bundleIdentifier` が `com.seigou.blockio` になっている。
-これはApp Store上で世界で一意でなければならず、**一度公開すると変更できない**。
-このままでよければ何もしなくてよい。変えるなら今のうちに。
+`app.json` の `ios.bundleIdentifier` は **`com.seigou.blockio` で確定**。
 
-```bash
-# 自分のものに変えたい場合
-sed -i 's/com\.seigou\.blockio/com.example.blockio/g' app.json
-```
+App Store上で世界で一意であればよく、実在するドメインに合わせる必要はない。
+**一度公開すると変更できない**ので、ここを書き換えないこと。
 
 ---
 

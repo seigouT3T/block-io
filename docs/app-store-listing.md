@@ -118,12 +118,12 @@ block.io は、ひとつの盤面を相手と奪い合うブロックパズル�
 
 | 欄 | 入力する内容 |
 |---|---|
-| サポートURL（必須） | `<<GitHub Pages などの公開URL>>` |
-| プライバシーポリシーURL（必須） | `<<同上>>/privacy.html` |
+| サポートURL（必須） | `https://<<GitHubユーザー名>>.github.io/<<リポジトリ名>>/` |
+| プライバシーポリシーURL（必須） | `https://<<同上>>/privacy.html` |
 | マーケティングURL（任意） | 空欄でよい |
 
-`docs/privacy.html` をそのまま GitHub Pages に置けばプライバシーポリシーURLになる。
-サポートURLは、連絡先メールアドレスを書いた簡単なページで足りる。
+個人登録では独自ドメインは不要。GitHub Pages に `docs/` を公開すれば両方まかなえる。
+公開前に `docs/privacy.html` の `<<YOUR_CONTACT_EMAIL>>` を自分の連絡先に置き換える。
 
 ---
 
@@ -180,7 +180,10 @@ App Store Connect の「価格および配信状況」→「配信地域」で�
 
 v1.1で広告を入れる予定があるため。広告収入があるとEUのデジタルサービス法（DSA）上
 **トレーダー**に該当し、Appleは製品ページに**住所と電話番号を公開する義務**を負う。
-個人事業主の登録住所は通常自宅なので、自宅住所がEUの製品ページに出ることになる。
+**個人アカウントで登録しているので、それは自宅住所と個人の電話番号になる。**
+
+販売者名として本名が出ることは了承済みだが、住所と電話番号は別の判断。
+この配信地域の設定が、それを切り分けている唯一の手段なので**外さないこと**。
 
 > "Apple will publish this information on your App Store product page
 > **when your app is distributed in any of the 27 territories of the EU**."
