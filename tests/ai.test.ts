@@ -20,7 +20,6 @@ function playCpuGame(seed: number, difficulty: [Difficulty, Difficulty]): {
   winner: number | null;
   turns: number;
   maxPlanMs: number;
-  scores: number[];
 } {
   const state = engine.createGame({ seed, playerCount: 2, handSize: 3 });
   // CPUの迷いも種から決まる乱数で回す。そうしないと勝率の測定が実行ごとにブレる
@@ -50,7 +49,7 @@ function playCpuGame(seed: number, difficulty: [Difficulty, Difficulty]): {
   }
 
   assert.ok(state.finished, `seed=${seed} が ${guard} 手で決着しなかった`);
-  return { winner: state.winner, turns: state.turnNumber, maxPlanMs, scores: state.scores };
+  return { winner: state.winner, turns: state.turnNumber, maxPlanMs };
 }
 
 test('CPUは違法手を返さず、対戦は必ず決着する', () => {
@@ -59,6 +58,8 @@ test('CPUは違法手を返さず、対戦は必ず決着する', () => {
     ['normal', 'normal'],
     ['hard', 'hard'],
     ['hard', 'easy'],
+    ['master', 'master'],
+    ['master', 'easy'],
   ] as [Difficulty, Difficulty][]) {
     for (const seed of [11, 222, 3333]) {
       const r = playCpuGame(seed, difficulty);
@@ -83,6 +84,26 @@ test('1手番の計算が実機で待たされない速さで終わる', () => {
 
   console.log(`    1手番の計算の最長: ${worst.toFixed(1)}ms（${worstAt}）`);
   assert.ok(worst < BUDGET_MS, `1手番に ${worst.toFixed(1)}ms かかっている（${worstAt}）`);
+});
+
+test('master の1手番の計算も、考えている間の待ち時間に収まる', () => {
+  // master は次の手札まで読むぶん重い。CPUが考えているように見せる待ち時間（680ms）より
+  // 十分短ければよいので、開発機で 250ms を上限にする
+  const BUDGET_MS = 250;
+  let worst = 0;
+  for (const seed of [5, 55, 555, 5555, 55555]) {
+    const r = playCpuGame(seed, ['master', 'hard']);
+    worst = Math.max(worst, r.maxPlanMs);
+  }
+  console.log(`    master の1手番の計算の最長: ${worst.toFixed(1)}ms`);
+  assert.ok(worst < BUDGET_MS, `master が1手番に ${worst.toFixed(1)}ms かかっている`);
+});
+
+test('master は hard より強い', () => {
+  // 500局では 74% だった（8×8・5つ並び）。ここでは少なめの数で、はっきり勝ち越していることだけ確かめる
+  const rate = winRate('master', 'hard', 160);
+  console.log(`    master vs hard  : ${(rate * 100).toFixed(0)}%`);
+  assert.ok(rate > 0.56, `master が hard より強くない（${(rate * 100).toFixed(0)}%）`);
 });
 
 /** 2つの強さを総当たりで戦わせ、先に挙げた方の勝率を返す */

@@ -37,8 +37,10 @@ interface Props {
   draggingIndex: number | null;
 }
 
-/** 手札1枠の幅。いちばん大きいピース（5マス）が入る大きさにしておく */
-const SLOT_CELLS = 5;
+/** 手札1枠の幅。いちばん大きいピース（4マス）が入る大きさにしておく */
+const SLOT_CELLS = 4;
+
+const NO_CELLS: readonly (readonly [number, number])[] = [];
 
 function HandComponent({
   hand,
@@ -103,7 +105,8 @@ function HandComponent({
 
         return (
           <View
-            key={`${index}-${item.pieceId}-${item.used ? 'u' : 'a'}`}
+            // 枠ごとに GL を持つので、配り直しても作り直さないよう番号だけで見分ける
+            key={index}
             {...responders[index].panHandlers}
             style={[
               styles.slot,
@@ -112,18 +115,16 @@ function HandComponent({
               stuck && styles.slotStuck,
             ]}
           >
-            {item.used ? (
-              <Text style={styles.usedMark}>置いた</Text>
-            ) : (
-              <PieceView
-                cells={item.cells}
-                width={item.width}
-                height={item.height}
-                cellSize={cellSize}
-                color={stuck ? COLORS.ng : color}
-                opacity={dragging ? 0.25 : 1}
-              />
-            )}
+            <PieceView
+              cells={item.used ? NO_CELLS : item.cells}
+              width={item.width}
+              height={item.height}
+              cellSize={cellSize}
+              frame={slotSize}
+              color={stuck ? COLORS.ng : color}
+              opacity={dragging ? 0.25 : 1}
+            />
+            {item.used ? <Text style={styles.usedMark}>置いた</Text> : null}
           </View>
         );
       })}
@@ -154,6 +155,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
   },
   usedMark: {
+    position: 'absolute',
     color: COLORS.textFaint,
     fontSize: 11,
     fontWeight: '600',

@@ -99,3 +99,28 @@ export function cellOffset(index: number, cellSize: number): number {
 export function cellSizeFor(boardSize: number): number {
   return (boardSize - CELL_GAP * (SIZE + 1)) / SIZE;
 }
+
+/* ------------------------------------------------------------------ ドラッグの感度 */
+
+/**
+ * ドラッグの感度。指が動いた量の何倍ピースを動かすか。設定で 1〜2倍を 0.1 刻みで選べる。
+ * 手札は盤面の下にあるので、倍率を上げると指を少し動かすだけで盤面まで届く。
+ */
+export const DRAG_GAIN_MIN = 1;
+export const DRAG_GAIN_MAX = 2;
+export const DRAG_GAIN_STEP = 0.1;
+export const DEFAULT_DRAG_GAIN = 1.3;
+
+/** 範囲（1〜2）に収め、0.1 刻みにそろえる。数でないものは標準の値 */
+export function normalizeDragGain(value: unknown): number {
+  const n = typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN;
+  if (!Number.isFinite(n)) return DEFAULT_DRAG_GAIN;
+  const clamped = Math.min(DRAG_GAIN_MAX, Math.max(DRAG_GAIN_MIN, n));
+  // 0.1 刻み（小数の誤差が残らないよう、10倍して整数で丸める）
+  return Math.round(clamped * 10) / 10;
+}
+
+/** 掴んだ位置（start）から指が動いた量を gain 倍した位置。ピースはここにあるものとして描き、置く場所もここから決める */
+export function amplifiedPoint(start: Point, page: Point, gain: number): Point {
+  return { x: start.x + (page.x - start.x) * gain, y: start.y + (page.y - start.y) * gain };
+}

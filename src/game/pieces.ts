@@ -36,26 +36,15 @@ const PATTERNS: Pattern[] = [
   { name: '縦3',    weight: 7, rows: ['#', '#', '#'] },
   { name: '横4',    weight: 4, rows: ['####'] },
   { name: '縦4',    weight: 4, rows: ['#', '#', '#', '#'] },
-  { name: '横5',    weight: 2, rows: ['#####'] },
-  { name: '縦5',    weight: 2, rows: ['#', '#', '#', '#', '#'] },
 
   // --- 四角 ---
   { name: '2x2',    weight: 7, rows: ['##', '##'] },
-  { name: '2x3',    weight: 3, rows: ['###', '###'] },
-  { name: '3x2',    weight: 3, rows: ['##', '##', '##'] },
-  { name: '3x3',    weight: 2, rows: ['###', '###', '###'] },
 
   // --- 小さいカギ形（3マス）---
   { name: 'カギ↖',  weight: 5, rows: ['##', '#.'] },
   { name: 'カギ↗',  weight: 5, rows: ['##', '.#'] },
   { name: 'カギ↙',  weight: 5, rows: ['#.', '##'] },
   { name: 'カギ↘',  weight: 5, rows: ['.#', '##'] },
-
-  // --- 大きいカギ形（5マス）---
-  { name: 'L大↖',   weight: 2, rows: ['###', '#..', '#..'] },
-  { name: 'L大↗',   weight: 2, rows: ['###', '..#', '..#'] },
-  { name: 'L大↙',   weight: 2, rows: ['#..', '#..', '###'] },
-  { name: 'L大↘',   weight: 2, rows: ['..#', '..#', '###'] },
 
   // --- T字（4マス）---
   { name: 'T↑',     weight: 3, rows: ['###', '.#.'] },
@@ -110,4 +99,22 @@ export const TOTAL_WEIGHT: number = PIECES.reduce((n, p) => n + p.weight, 0);
 export function pickPiece(rand: Rng): Piece {
   const id = WEIGHTED_IDS[Math.floor(rand() * WEIGHTED_IDS.length)];
   return PIECES[id];
+}
+
+/** マス数ごとの抽選テーブル */
+const WEIGHTED_IDS_BY_SIZE = new Map<number, number[]>();
+for (const id of WEIGHTED_IDS) {
+  const size = PIECES[id].size;
+  if (!WEIGHTED_IDS_BY_SIZE.has(size)) WEIGHTED_IDS_BY_SIZE.set(size, []);
+  WEIGHTED_IDS_BY_SIZE.get(size)!.push(id);
+}
+
+/**
+ * 指定したマス数のピースを、出やすさの比を保ったまま1つ選ぶ。
+ * そのマス数のピースが無ければ null（乱数は使わない）。
+ */
+export function pickPieceOfSize(rand: Rng, size: number): Piece | null {
+  const ids = WEIGHTED_IDS_BY_SIZE.get(size);
+  if (!ids) return null;
+  return PIECES[ids[Math.floor(rand() * ids.length)]];
 }

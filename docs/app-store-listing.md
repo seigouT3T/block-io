@@ -11,7 +11,7 @@ App Store Connect の各欄にそのまま貼れる形でまとめてある。
 
 | 欄 | 入力する内容 |
 |---|---|
-| App名（30字以内） | `block.io` |
+| App名（30字以内） | `Tiledown` |
 | サブタイトル（30字以内） | `1つの盤面を奪い合う対戦パズル` （15字） |
 | バンドルID | `com.seigou.blockio` |
 | SKU | `blockio-ios-001` |
@@ -38,7 +38,7 @@ App Store Connect の各欄にそのまま貼れる形でまとめてある。
 ```
 盤面はひとつ。相手が置いたブロックが、そのままあなたの邪魔になります。
 自分が置けなくなった時点で負け。消して稼ぐか、埋めて詰ませるか。
-CPU3段階と対戦できます。通信なし・広告なしでどこでも遊べます。
+CPUと対戦できます。通信なし・広告なしでどこでも遊べます。
 ```
 （約120字）
 
@@ -47,7 +47,7 @@ CPU3段階と対戦できます。通信なし・広告なしでどこでも遊�
 ## 説明文（4000字以内）
 
 ```
-block.io は、ひとつの盤面を相手と奪い合うブロックパズルです。
+Tiledown は、ひとつの盤面を相手と奪い合うブロックパズルです。
 
 ■ ふつうのブロックパズルとの違い
 
@@ -56,32 +56,27 @@ block.io は、ひとつの盤面を相手と奪い合うブロックパズル�
 つまり、相手が置いた形がそのままあなたの置き場所を削っていきます。
 
 負ける条件はひとつだけ。「配られた手札をどこにも置けなくなったとき」です。
-スコアを競うのではなく、相手を先に詰ませたほうが勝ちます。
+相手を先に詰ませたほうが勝ちます。
 
 ■ 消すか、詰ませるか
 
-行または列が埋まると、その列が消えます。
+縦か横にブロックが5つ以上並ぶと、色に関係なく消えます。
 ただし、消すと盤面が空きます。そしてその空きは、次に置く相手も使えます。
 
 自分が楽になる手は、相手も楽にしてしまう。
 逆に、盤面をわざと埋めて隙間を細かく散らせば、相手は大きなピースを置けなくなります。
-けれど埋めすぎれば、次の自分の手番で自分が置けなくなります。
+けれど埋めすぎれば、次の自分のターンで自分が置けなくなります。
 
 この「消したいのに消したくない」というせめぎ合いが、このゲームの中心です。
 
-■ CPU対戦（3段階）
+■ CPU対戦
 
-・やさしい … 置ける場所から素直に選んできます
-・ふつう　 … 盤面を見て、こちらが置きにくい形を作ってきます
-・てごわい … あなたが置けなくなる形を狙って読んできます
+CPUは盤面を見て、こちらが置きにくい形を作ってきます。
 
-「てごわい」は、次にあなたが引くピースを置ける確率を計算して、
-それがいちばん低くなる置き方を選んできます。序盤から盤面を削られます。
+■ ひとりで
 
-■ ひとりで練習
-
-持ち時間なしで、詰むまでスコアを伸ばすモードです。
-ピースの形とラインの作り方に慣れるのに向いています。
+毎日変わる「今日の1問」、相手の手札を置けなくする「詰ませ問題」、盤面を空にする「盤面おそうじ」、
+下からブロックがせり上がる「サバイバル」、3分でいくつ消せるかの「3分チャレンジ」。
 
 ■ そのほか
 
@@ -89,14 +84,14 @@ block.io は、ひとつの盤面を相手と奪い合うブロックパズル�
 ・広告なし、App内課金なし
 ・アカウント登録なし。起動してすぐ遊べます
 ・日本語と英語に対応
-・33種類のピース形（1マスから5マス、四角・カギ形・T字・L字・S/Z）
+・24種類のピース形（1マスから4マス、四角・カギ形・T字・L字・S/Z）
 
 ■ ルールのまとめ
 
 1. 8×8の盤面を相手と共有します
-2. 手番が来たら、配られた3枚をすべて盤面に置きます
-3. 行または列が埋まると消えます
-4. 持ち時間は1手番30秒。置き切れなければ負けです
+2. ターンが来たら、配られた3枚をすべて盤面に置きます
+3. 縦か横に5つ以上並ぶと消えます
+4. 持ち時間は1人3分。チェスと同じで、自分のターンの間だけ減ります。0になったら負けです
 5. 手札をどこにも置けなくなった人が負けです
 ```
 （約900字）
@@ -126,20 +121,20 @@ block.io は、ひとつの盤面を相手と奪い合うブロックパズル�
 
 | 欄 | 入力する内容 |
 |---|---|
-| App Name（30字以内） | `block.io` |
+| App Name（30字以内） | `Tiledown` |
 | Subtitle（30字以内） | `Two players, one shared board` （29字） |
 
 ### Promotional Text（170字以内）
 
 ```
 One board, shared. Every block your opponent drops eats into the space you have left.
-Run out of places to play and you lose. Three CPU difficulties. No ads, no account, works offline.
+Run out of places to play and you lose. Play the CPU. No ads, offline.
 ```
 
 ### Description（4000字以内）
 
 ```
-block.io is a block puzzle you play against someone else — on the same board.
+Tiledown is a block puzzle you play against someone else — on the same board.
 
 WHAT MAKES IT DIFFERENT
 
@@ -148,7 +143,7 @@ and both sit there for the rest of the match. Every piece they place eats into t
 have left.
 
 There is only one way to lose: you are dealt three pieces and none of them fit anywhere.
-You do not win on score. You win by leaving your opponent a board they cannot play on.
+You win by leaving your opponent a board they cannot play on.
 
 CLEAR, OR TRAP THEM
 
@@ -161,20 +156,14 @@ are the one with nowhere to go on your next turn.
 
 That is the whole game: do you clear, or do you squeeze?
 
-THREE CPU OPPONENTS
+A CPU OPPONENT
 
-Easy — drops pieces wherever they fit
-Normal — plays to keep the board in its own favour
-Ruthless — hunts for the board you cannot play on
-
-Ruthless works out the chance that you can place whatever piece you draw next, and picks
-the move that makes that chance as low as it can. It will start closing the board on you
-early.
+The CPU reads the board and plays to leave you shapes that are hard to place.
 
 PRACTICE ALONE
 
 No clock, no opponent. Keep placing until you run out of moves. Good for learning the
-thirty-three piece shapes and how lines come together.
+piece shapes (in this mode only, a full row or column of 8 clears).
 
 ALSO
 
@@ -182,15 +171,15 @@ ALSO
 - No ads, no in-app purchases
 - No account, no sign-up. Open it and play
 - Japanese and English
-- Thirty-three piece shapes, from single squares to five-square lines, squares, corners,
+- Twenty-four piece shapes, from single squares to four-square lines, squares, corners,
   T, L, S and Z
 
 THE RULES
 
 1. You share one 8x8 board with your opponent
 2. On your turn, place all three pieces you are dealt
-3. Any row or column that fills up clears
-4. You get 30 seconds per turn. Run out and you lose
+3. Five or more blocks in a row, across or down, clear
+4. Each player has 3 minutes in total, and your clock only runs on your turn, as in chess. Run out and you lose
 5. If none of your pieces fit anywhere, you lose
 ```
 
@@ -206,8 +195,8 @@ block puzzle,versus,2 player,brain,strategy,board game,offline,vs cpu,tactics,bl
 ```
 First release.
 
-- Play against the CPU at three difficulties
-- Practice mode with no clock
+- Play against the CPU
+- Solo modes: daily puzzle, trap puzzles, board cleanup, rising survival and a 3-minute challenge
 - No network, no ads, no account
 ```
 
@@ -222,17 +211,15 @@ It makes no network connections, so no connectivity is needed to review it.
 
 WHAT WE'D LIKE YOU TO NOTICE
 
-The core of this app is the CPU match mode. Both players share a single 8x8 board,
+The core of this app is the CPU match mode. Both players share a single 9x9 board,
 and the blocks each side places remain on that same board. A player loses when none
 of the three pieces they are dealt can be placed anywhere.
 
-Unlike a conventional single-player block puzzle, the win condition is not score —
-it is making your opponent unable to move. Because the board is shared, clearing a
+Unlike a conventional single-player block puzzle, there is no score. The win condition
+is making your opponent unable to move. Because the board is shared, clearing a
 line opens up space for your opponent as well, which is the central trade-off.
 
-"How to play" is available in the app under the More tab. CPU difficulty can be set
-in Settings; on the highest setting the CPU calculates which placement minimises the
-chance that the player can place their next piece.
+The rules are explained under "Tutorial" on the home screen.
 ```
 
 ---
@@ -274,7 +261,7 @@ chance that the player can place their next piece.
 | このAppはデータを収集しますか？ | **いいえ（No, we do not collect data from this app）** |
 
 これ1問で終わる。以降の詳細な質問は出てこない。
-端末内に最高スコアを保存しているが、外部に送信しないため
+端末内に戦績を保存しているが、外部に送信しないため
 Appleの定義では「収集」にあたらない。
 
 > オンライン対戦を追加したら回答が変わる。
@@ -378,6 +365,17 @@ EUを外していても App Store Connect 上で申告欄は埋める。
 
 `supportsTablet: false` にしてあるので、**iPad用は不要**。
 
+### 6.5インチ用も要求された場合
+
+提出時の検証で「1242 × 2688px / 1284 × 2778px …」を求められることがある。
+その場合は同じ元画像から別寸法の一式を作って、6.5インチの枠にも入れる。
+
+```bash
+python3 tools/make-screenshots.py screenshots-src docs/screenshots-65 --size 1284x2778
+```
+
+→ `docs/screenshots-65/`（1284×2778）。中身は6.9インチ用と同じ絵。
+
 ### 撮る内容（この順番を推奨）
 
 | # | 画面 | 狙い |
@@ -394,7 +392,7 @@ EUを外していても App Store Connect 上で申告欄は埋める。
 | # | ファイル | 内容 |
 |---|---|---|
 | 1 | `01.png` | 両色が混ざった盤面＋ライン消滅の瞬間（白く光る列）|
-| 2 | `02.png` | あなたの手番・手札3枚 |
+| 2 | `02.png` | あなたのターン・手札3枚 |
 | 3 | `03.png` | ドラッグ中 ※置けない状態で撮れているので、置ける状態で撮り直したい |
 | 4 | `04.png` | 相手が置けなくなった（赤く光る手札）|
 | 5 | `05.png` | 結果画面（WIN）|
@@ -433,17 +431,15 @@ python3 tools/make-screenshots.py <<撮った画像のフォルダ>> docs/screen
 通信は一切行わないため、ネットワーク環境は不要です。
 
 【ご確認いただきたい点】
-本アプリの中心はCPUとの対戦モードです。8×8の盤面を対戦相手と共有し、
+本アプリの中心はCPUとの対戦モードです。9×9の盤面を対戦相手と共有し、
 互いが置いたブロックが同じ盤面に残ります。配られた手札をどこにも
 置けなくなったプレイヤーが負けになります。
 
-一般的なひとり用ブロックパズルとは異なり、スコアを競うのではなく
+一般的なひとり用ブロックパズルとは異なりスコアは無く、
 「相手を先に詰ませる」ことが勝利条件です。盤面を共有しているため、
 ラインを消して盤面を空けると相手も有利になる、という駆け引きがあります。
 
-メニュー画面に「遊び方」を記載していますので、あわせてご確認ください。
-CPUの強さは3段階から選べ、「てごわい」では相手を詰ませる置き方を
-計算して打ってきます。
+ホーム画面の「遊び方」に遊び方を記載していますので、あわせてご確認ください。
 ```
 
 ---
@@ -453,9 +449,9 @@ CPUの強さは3段階から選べ、「てごわい」では相手を詰ませ�
 初回リリースなので次のとおり。
 
 ```
-block.io 初回リリースです。
+Tiledown 初回リリースです。
 
-・CPU対戦（やさしい / ふつう / てごわい）
-・ひとりで練習（スコアアタック）
+・CPU対戦
+・ひとりで遊ぶモード（今日の1問・詰ませ問題・盤面おそうじ・サバイバル・3分チャレンジ）
 ・通信なし・広告なし・アカウント登録なし
 ```

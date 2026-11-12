@@ -1,14 +1,14 @@
 {
   "expo": {
-    "name": "block.io",
+    "name": "Tiledown",
     "slug": "block-io",
     "owner": "seigou",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "blockio",
-    "userInterfaceStyle": "dark",
-    "backgroundColor": "#0E1116",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#ECEEF1",
     "primaryColor": "#35D0BA",
     "runtimeVersion": {
       "policy": "sdkVersion"
@@ -24,9 +24,10 @@
       "supportsTablet": false,
       "requireFullScreen": true,
       "infoPlist": {
-        "CFBundleDisplayName": "block.io",
+        "CFBundleDisplayName": "Tiledown",
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "package": "com.seigou.blockio",
@@ -45,13 +46,16 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0E1116",
+          "backgroundColor": "#ECEEF1",
           "image": "./assets/splash-icon.png",
           "imageWidth": 220,
           "resizeMode": "contain"
         }
       ],
-      "expo-localization"
+      "expo-localization",
+      "expo-status-bar",
+      "expo-apple-authentication",
+      "expo-secure-store"
     ],
     "extra": {
       "eas": {

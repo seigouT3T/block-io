@@ -14,6 +14,11 @@
   "include": [
     "tests/**/*",
     "src/game/**/*",
+    "src/online/protocol.ts",
+    "src/online/transport.ts",
+    "src/online/session.ts",
+    "src/online/matchmaker.ts",
+    "src/online/mirror.ts",
     "src/ui/dragMath.ts",
     "src/ui/theme.ts"
   ]

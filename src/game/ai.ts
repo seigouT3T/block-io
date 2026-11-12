@@ -9,6 +9,11 @@
  *   ・つまり強い手は「自分は置き切れるが、相手が置きにくい盤面を残す手」
  *
  * なので hard の評価は「相手が次に引くピースを置けない確率」を最大化する。
+ *
+ * master はさらに、画面にも出ている「次に配られる手札」（peek.ts）を使う。
+ * 人間のプレイヤーにも見えている情報だけで読むので、ずるはしていない。
+ *   1. 相手の次の手札が3つとも置けなくなる手があれば、それを打つ（その場で勝ち）
+ *   2. 無ければ、相手の最善の返し手を読み、そのあと自分の次の手札が置き切れない手は避ける
  * 1手番に配られる枚数（ランクは3枚・パーティーは1枚）をまとめて計画し、
  * UI側が1枚ずつ間を置いて実行する。
  */
@@ -22,6 +27,8 @@ import {
   type Board,
   type GameState,
 } from './engine';
+import { canFitAll as fitAll } from './fit';
+import { peekNextHands } from './peek';
 import { PIECES, TOTAL_WEIGHT, type Piece } from './pieces';
 import type { Rng } from './rng';
 
@@ -44,8 +51,8 @@ interface Candidate {
 }
 
 /** 難易度ごとの読みの設定。beam = 並行して読む手の数、topPick = 上位いくつから選ぶか */
-const SEARCH: Record<Exclude<Difficulty, 'easy'>, { beam: number; topPick: number }> = {
-  normal: { beam: 3,  topPick: 6 },
+const SEARCH: Record<'normal' | 'hard', { beam: number; topPick: number }> = {
+  normal: { beam: 6,  topPick: 2 },
   hard:   { beam: 16, topPick: 1 },
 };
 
@@ -56,12 +63,18 @@ function cloneBoard(board: Board): Board {
   return board.slice();
 }
 
-/** 複製した盤面にピースを置いて、消えたライン数を返す */
+/**
+ * いま読んでいる対局で、何個並んだら消えるか（planTurn が対局の clearRun に合わせる）。
+ * 盤面を読む関数がどれもこれを使うので、引数で回さずにここに置いている
+ */
+let clearRun: number = CONFIG.CLEAR_RUN;
+
+/** 複製した盤面にピースを置いて、消えた並びの数を返す */
 function applyTo(board: Board, piece: Piece, row: number, col: number, value: number): number {
   for (const [dr, dc] of piece.cells) {
     board[idx(row + dr, col + dc)] = value;
   }
-  return clearLines(board).count;
+  return clearLines(board, clearRun).count;
 }
 
 /** 埋まっているマスの数 */
@@ -109,7 +122,7 @@ function emptyRegions(board: Board): { count: number; largest: number } {
  * ピースごとの出やすさ（weight）で重みづけしている。
  * 0 に近いほど「相手が詰みやすい盤面」。
  *
- * 33種類ぶん調べるので、探索の途中では使わず、最後の絞り込みだけに使う。
+ * 全種類ぶん調べるので、探索の途中では使わず、最後の絞り込みだけに使う。
  */
 export function placeableRatio(board: Board): number {
   let ok = 0;
@@ -129,10 +142,11 @@ export function placeableRatio(board: Board): number {
  * 自分の首が危なくなる埋まり具合。
  * これを超えたら、相手を詰ませるより先に自分の置き場所を確保する。
  */
-const SURVIVAL_FILLED = 44;   // 64マスのうち
+// 8x8 のときに 64マス中44 で調整した割合を、盤面の大きさに合わせて使う
+const SURVIVAL_FILLED = Math.round((SIZE * SIZE * 44) / 64);
 
 /**
- * 探索中に使う軽い評価。1マスずつ数えるだけで、33種類の判定はしない。
+ * 探索中に使う軽い評価。1マスずつ数えるだけで、全種類の判定はしない。
  *
  * 盤面を2人で共有するので、ふつうのパズルの「上手さ」＝盤面を綺麗に保つことは
  * そのまま相手も楽にしてしまい、勝ちに繋がらない（CPU同士で戦わせて確認済み）。
@@ -282,6 +296,120 @@ function planSearch(
   return choices[Math.floor(rand() * choices.length)].cand.plan;
 }
 
+/* ------------------------------------------------------------------ master（次の手札まで読む） */
+
+/** 盤面とピースの並びだけで、手番ぶんをビーム探索する（手札の番号は pieces の添字） */
+function beamOnBoard(
+  start: Board,
+  pieces: readonly Piece[],
+  value: number,
+  beamWidth: number
+): Candidate[] {
+  let beam: Candidate[] = [
+    { board: cloneBoard(start), left: pieces.map((_, i) => i), plan: [], cleared: 0, score: 0 },
+  ];
+  for (let depth = 0; depth < pieces.length; depth++) {
+    const next: Candidate[] = [];
+    for (const cand of beam) {
+      for (const handIndex of cand.left) {
+        const piece = pieces[handIndex];
+        for (let r = 0; r <= SIZE - piece.height; r++) {
+          for (let c = 0; c <= SIZE - piece.width; c++) {
+            if (!canPlace(cand.board, piece, r, c)) continue;
+            const board = cloneBoard(cand.board);
+            const cleared = applyTo(board, piece, r, c, value);
+            next.push({
+              board,
+              left: cand.left.filter((i) => i !== handIndex),
+              plan: [...cand.plan, { handIndex, row: r, col: c }],
+              cleared: cand.cleared + cleared,
+              score: quickScore(board, cand.cleared + cleared),
+            });
+          }
+        }
+      }
+    }
+    if (next.length === 0) return [];
+    next.sort((a, b) => b.score - a.score);
+    beam = next.slice(0, beamWidth);
+  }
+  return beam;
+}
+
+/** ピースを置き切れるか（fit.ts）。この対局の消える決まりで調べる */
+const canFitAll = (start: Board, pieces: readonly Piece[]) => fitAll(start, pieces, clearRun);
+
+/** そのピースを置ける場所の数（相手の手札がどれだけ窮屈かの目安） */
+function placementCount(board: Board, piece: Piece): number {
+  let n = 0;
+  for (let r = 0; r <= SIZE - piece.height; r++) {
+    for (let c = 0; c <= SIZE - piece.width; c++) if (canPlace(board, piece, r, c)) n++;
+  }
+  return n;
+}
+
+/** 相手の返し手を読むときの幅と、こちらが本気で比べる候補の数 */
+const MASTER = { beam: 24, considered: 12, replyBeam: 8 };
+
+function planMaster(state: GameState, seat: number): Placement[] {
+  const handLeft = remainingHand(state);
+  if (handLeft.length === 0) return [];
+  // 手札の残りを、探索用の並びに直す（plan の handIndex は state.hand の番号に戻す）
+  const handPieces = handLeft.map((h) => h.piece);
+  const toHandIndex = handLeft.map((h) => h.index);
+  const toPlacement = (plan: Placement[]) =>
+    plan.map((p) => ({ handIndex: toHandIndex[p.handIndex], row: p.row, col: p.col }));
+
+  const complete = beamOnBoard(state.board, handPieces, seat + 1, MASTER.beam);
+  // 置き切れる手が見つからなければ、hard と同じやり方で粘る
+  if (complete.length === 0) return planSearch(state, seat, SEARCH.hard.beam, 1, () => 0);
+
+  // 次に配られる手札（相手の番 → 自分の番）。2人対戦のときだけ読む
+  const upcoming = state.playerCount === 2 ? peekNextHands(state, 2) : [];
+  const theirs = upcoming.find((u) => u.seat !== seat);
+  const mine = upcoming.find((u) => u.seat === seat && u !== theirs);
+  if (!theirs) {
+    return toPlacement(
+      complete
+        .map((c) => ({ c, v: (1 - placeableRatio(c.board)) * 1000 + c.score * 0.4 }))
+        .sort((a, b) => b.v - a.v)[0].c.plan
+    );
+  }
+  const theirPieces = theirs.hand.map((h) => PIECES[h.pieceId]);
+  const myPieces = mine ? mine.hand.map((h) => PIECES[h.pieceId]) : [];
+
+  // まず hard と同じ評価で並べ、上位だけを深く読む
+  const ranked = complete
+    .map((cand) => ({ cand, base: (1 - placeableRatio(cand.board)) * 1000 + cand.score * 0.4 }))
+    .sort((a, b) => b.base - a.base)
+    .slice(0, MASTER.considered);
+
+  let best: { plan: Placement[]; value: number } | null = null;
+  for (const { cand, base } of ranked) {
+    // 1. 相手の次の手札が置き切れない → この手で勝てる
+    if (!canFitAll(cand.board, theirPieces)) return toPlacement(cand.plan);
+
+    // 2. 相手の手札がどれだけ窮屈か（置ける場所が少ないほど良い）
+    let squeeze = 0;
+    for (const piece of theirPieces) squeeze += Math.log(1 + placementCount(cand.board, piece));
+
+    // 3. 相手の最善の返し手のあと、自分の次の手札が置き切れるか
+    let danger = 0;
+    if (myPieces.length > 0) {
+      const replies = beamOnBoard(cand.board, theirPieces, (seat + 1) % state.playerCount + 1, MASTER.replyBeam);
+      // 相手は「こちらが置けなくなる」返し手を探すとみなす
+      const reply = replies
+        .map((r) => ({ r, v: (1 - placeableRatio(r.board)) * 1000 + r.score * 0.4 }))
+        .sort((a, b) => b.v - a.v)[0]?.r;
+      if (reply && !canFitAll(reply.board, myPieces)) danger = 1;
+    }
+
+    const value = base - squeeze * 40 - danger * 100_000;
+    if (!best || value > best.value) best = { plan: cand.plan, value };
+  }
+  return toPlacement(best!.plan);
+}
+
 /**
  * この手番に置くピースを、置く順に並べて返す。
  * 返ってきた枚数が手札より少ない場合は、CPUが詰んでいる（エンジンが脱落させる）。
@@ -293,26 +421,30 @@ export function planTurn(
   rand: Rng = Math.random
 ): Placement[] {
   if (state.finished || !state.alive[seat] || state.current !== seat) return [];
+  clearRun = state.clearRun;
 
   switch (difficulty) {
     case 'easy':
       return planEasy(state, seat, rand);
     case 'hard':
       return planSearch(state, seat, SEARCH.hard.beam, SEARCH.hard.topPick, rand);
+    case 'master':
+      return planMaster(state, seat);
     case 'normal':
     default:
       return planSearch(state, seat, SEARCH.normal.beam, SEARCH.normal.topPick, rand);
   }
 }
 
-/** CPUが1枚置くまでの待ち時間（考えているように見せる） */
-export function thinkDelayMs(difficulty: Difficulty): number {
-  switch (difficulty) {
-    case 'easy':   return 420;
-    case 'hard':   return 620;
-    case 'normal':
-    default:       return 520;
-  }
+/** CPU の手番は、手札3つを6秒かけて置く（2秒ごとに1つ） */
+export const CPU_TURN_MS = 6000;
+
+/**
+ * CPUが1枚置くまでの待ち時間（考えているように見せる）。
+ * どの強さでも同じで、手札3つを CPU_TURN_MS かけて置く（強さで待ち時間を変えると、強さが透けて見えるため）
+ */
+export function thinkDelayMs(_difficulty: Difficulty): number {
+  return CPU_TURN_MS / 3;
 }
 
 // 難易度の表示名と説明は src/i18n に置いてある。

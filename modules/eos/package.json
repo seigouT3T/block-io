@@ -1,0 +1,7 @@
+{
+  "name": "eos",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tiledown 用の Epic Online Services（Connect / Lobby / P2P）の最小限のラッパー",
+  "main": "index.ts"
+}

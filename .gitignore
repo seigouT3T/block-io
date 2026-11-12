@@ -42,3 +42,7 @@ yarn-error.*
 
 # ローカルの開発サーバー用QR（毎回変わる）
 expo-qr.png
+
+# EOS の SDK 本体（Epic の開発者ポータルから各自で入手する。docs/eos-setup.md）
+# EAS Build には .easignore 経由で送る
+/modules/eos/ios/EOSSDK/

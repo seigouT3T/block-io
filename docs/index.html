@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>block.io — 1つの盤面を取り合うブロックパズル</title>
+<title>Tiledown — 1つの盤面を取り合うブロックパズル</title>
 <meta name="description" content="8×8の盤面を相手と共有するブロックパズル。置けなくなったほうが負け。iOS向け。">
 <style>
   :root {
@@ -76,7 +76,7 @@
 
   <header>
     <div class="logo"><i class="a"></i><i class="a"></i><i class="b"></i><i class="b"></i></div>
-    <h1>BLOCK<span>.io</span></h1>
+    <h1>TILE<span>DOWN</span></h1>
     <p class="tagline">1つの盤面を取り合うブロックパズル</p>
   </header>
 
@@ -98,25 +98,24 @@
   </div>
 
   <p>
-    勝敗はスコアで決まりません。<strong>相手を先に詰ませたほうが勝ち</strong>です。
-    行または列が埋まると消えますが、消すと盤面が空き、その空きは次に置く相手も使えます。
+    <strong>相手を先に詰ませたほうが勝ち</strong>です。
+    縦か横にブロックが5つ以上並ぶと色に関係なく消えますが、消すと盤面が空き、その空きは次に置く相手も使えます。
     自分が楽になる手は、相手も楽にしてしまう。この読み合いがこのゲームの中心です。
   </p>
 
   <h2>遊び方</h2>
   <ol>
     <li>8×8の盤面を相手と共有します</li>
-    <li>手番が来たら、配られた3枚をすべて盤面に置きます</li>
-    <li>行または列が埋まると、その列が消えます</li>
-    <li>持ち時間は1手番30秒。置き切れなければ負けです</li>
+    <li>ターンが来たら、配られた3枚をすべて盤面に置きます</li>
+    <li>縦か横に5つ以上並ぶと、色に関係なく消えます</li>
+    <li>持ち時間は1人3分。チェスと同じで、自分のターンの間だけ減ります。0になったら負けです</li>
     <li>手札をどこにも置けなくなった人が負けです</li>
   </ol>
 
   <h2>特徴</h2>
   <ul>
-    <li>CPU対戦は3段階（やさしい / ふつう / てごわい）</li>
-    <li>「てごわい」は、次にあなたが引くピースを置ける確率を計算して、それが最も低くなる置き方を選んできます</li>
-    <li>持ち時間なしの「ひとりで練習」モード</li>
+    <li>CPU対戦。CPUは盤面を見て、こちらが置きにくい形を作ってきます</li>
+    <li>ひとりで遊ぶモード：今日の1問・問題・詰ませ問題・盤面おそうじ・せり上がりサバイバル・3分チャレンジ</li>
     <li>通信は一切しません。機内モードでも遊べます</li>
     <li>広告なし・App内課金なし・アカウント登録なし</li>
     <li>日本語と英語に対応</li>
@@ -154,8 +153,8 @@
     so every piece they place eats into the space you have left.
   </p>
   <p>
-    You do not win on score — you win by leaving your opponent a board they cannot play on.
-    Filling a row or column clears it, but the space you free up is there for your opponent too.
+    You win by leaving your opponent a board they cannot play on.
+    Five or more blocks in a row, across or down, clear whatever their color — but the space you free up is there for your opponent too.
     The move that helps you helps them. That tension is the game.
   </p>
 
@@ -163,16 +162,15 @@
   <ol>
     <li>You share one 8×8 board with your opponent</li>
     <li>On your turn, place all three pieces you are dealt</li>
-    <li>Any row or column that fills up clears</li>
-    <li>You have 30 seconds per turn — run out and you lose</li>
+    <li>Five or more blocks in a row (across or down) clear</li>
+    <li>Each player has 3 minutes in total, and your clock only runs on your turn, as in chess. Run out and you lose</li>
     <li>If you cannot place a dealt piece anywhere, you lose</li>
   </ol>
 
   <h3>Features</h3>
   <ul>
-    <li>Three CPU difficulties (Easy / Normal / Ruthless)</li>
-    <li>Ruthless calculates the chance you can play your next piece, and picks the move that makes it lowest</li>
-    <li>A practice mode with no clock</li>
+    <li>A CPU opponent that plays to leave you shapes that are hard to place</li>
+    <li>Solo modes: a daily puzzle, puzzles, trap puzzles, board cleanup, rising survival and a 3-minute challenge</li>
     <li>No network connection at all — works in airplane mode</li>
     <li>No ads, no in-app purchases, no account required</li>
     <li>Japanese and English</li>
@@ -195,7 +193,7 @@
   </p>
 
   <footer>
-    block.io — 1つの盤面を取り合うブロックパズル / A block puzzle where two players share one board.
+    Tiledown — 1つの盤面を取り合うブロックパズル / A block puzzle where two players share one board.
   </footer>
 
 </main>
