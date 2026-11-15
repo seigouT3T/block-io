@@ -11,6 +11,8 @@ module.exports = ({ config }) => ({
   ...config,
   plugins: [
     ...(config.plugins ?? []),
+    // Game Center（全世界のランキング）を使えるようにする
+    './plugins/withGameCenter',
     [
       './plugins/withEos',
       {

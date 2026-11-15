@@ -49,6 +49,24 @@ export interface Strings {
     names: readonly string[];
     /** 読み上げ（例：ゴールド ランク） */
     a11y: (name: string) => string;
+    /** ランクの欄の、次のランクまでの残り（例：次のダイヤモンドまで あと 260） */
+    toNext: (name: string, points: number) => string;
+    /** いちばん上のランクにいるとき */
+    top: string;
+  };
+
+  /** Game Center のランキング（モード選択の下の欄） */
+  gameCenter: {
+    /** 自分の順位（例：#128） */
+    position: (rank: number) => string;
+    /** 参加人数と自分のレート（例：4,210人中・1,240） */
+    ofTotal: (total: string, rating: string) => string;
+    /** まだ順位が無いとき */
+    unranked: string;
+    openAll: string;
+    signedOut: string;
+    signedOutHow: string;
+    preview: string;
   };
 
   /** ホームの右上の、連続プレイ日数（どのモードでも1局遊んだ日を数える） */
@@ -416,6 +434,18 @@ export interface Strings {
     /** 結果画面の、割れた色の下に出す1行（どちらが勝ったか） */
     youWin: string;
     youLose: string;
+    /** 勝敗の画面の下の、次の画面（レートの増減）へ進む案内 */
+    tapNext: string;
+    /** レートの画面で、ランクが上がった・下がったとき */
+    rankUp: string;
+    rankDown: string;
+    /** 勝敗の画面の下の段：大きな見出しと、1局の記録 */
+    victory: string;
+    niceFight: string;
+    statTime: string;
+    statTurns: string;
+    statTiles: string;
+    statStreak: string;
     loseTag: string;
     /** 「あなたがピースを置けなくなりました（12手）」のような1文をまるごと作る */
     versusReason: (iLost: boolean, reason: EndReason | null, turns: number) => string;
@@ -466,6 +496,18 @@ const ja: Strings = {
   rank: {
     names: ['ブロンズ', 'シルバー', 'ゴールド', 'プラチナ', 'ダイヤモンド', 'マスター', 'レジェンド'],
     a11y: (name) => `ランク ${name}`,
+    toNext: (name, points) => `次の${name}まで あと ${points}`,
+    top: '最高ランク',
+  },
+
+  gameCenter: {
+    position: (rank) => `#${rank}`,
+    ofTotal: (total, rating) => `${total}人中・${rating}`,
+    unranked: 'まだ順位がありません',
+    openAll: 'Game Center で全部見る ›',
+    signedOut: 'Game Center にサインインすると、全世界のランキングが見られます',
+    signedOutHow: '設定アプリ →「Game Center」でサインイン',
+    preview: '見本',
   },
 
   streak: {
@@ -832,6 +874,15 @@ const ja: Strings = {
     titleLose: '負け',
     youWin: 'あなたの勝ち',
     youLose: 'あなたの負け',
+    tapNext: 'タップして次へ ›',
+    rankUp: 'RANK UP!',
+    rankDown: 'RANK DOWN',
+    victory: 'VICTORY',
+    niceFight: 'NICE FIGHT',
+    statTime: '試合時間',
+    statTurns: 'ターン数',
+    statTiles: '置いたタイル',
+    statStreak: '連勝',
     loseTag: 'LOSE',
     versusReason: (iLost, reason, turns) => {
       const who = iLost ? 'あなた' : '相手';
@@ -896,6 +947,18 @@ const en: Strings = {
   rank: {
     names: ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Master', 'Legend'],
     a11y: (name) => `Rank: ${name}`,
+    toNext: (name, points) => `${points} more to ${name}`,
+    top: 'Top rank',
+  },
+
+  gameCenter: {
+    position: (rank) => `#${rank}`,
+    ofTotal: (total, rating) => `of ${total} · ${rating}`,
+    unranked: 'Not ranked yet',
+    openAll: 'See all in Game Center ›',
+    signedOut: 'Sign in to Game Center to see the worldwide leaderboard',
+    signedOutHow: 'Settings → Game Center',
+    preview: 'Sample',
   },
 
   streak: {
@@ -1262,6 +1325,15 @@ const en: Strings = {
     titleLose: 'You lose',
     youWin: 'You win',
     youLose: 'You lose',
+    tapNext: 'Tap to continue ›',
+    rankUp: 'RANK UP!',
+    rankDown: 'RANK DOWN',
+    victory: 'VICTORY',
+    niceFight: 'NICE FIGHT',
+    statTime: 'Time',
+    statTurns: 'Turns',
+    statTiles: 'Tiles placed',
+    statStreak: 'Win streak',
     loseTag: 'LOSE',
     versusReason: (iLost, reason, turns) => {
       const who = iLost ? 'You' : 'Your opponent';

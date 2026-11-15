@@ -61,7 +61,7 @@ const clampRank = (r: number) => Math.max(0, Math.min(RANK_LOOKS.length - 1, Mat
 /* ------------------------------------------------------------------ react-native-svg をあとから読む */
 
 let svg: typeof SvgModule | null | undefined;
-function loadSvg(): typeof SvgModule | null {
+export function loadSvg(): typeof SvgModule | null {
   if (svg !== undefined) return svg;
   try {
     // ネイティブの部品が入っていないビルドでは描けないので、登録されているかを先に確かめる
@@ -148,13 +148,14 @@ interface Props {
   animated?: boolean;
 }
 
-export function RankEmblem({ rank, width, animated = true }: Props) {
+// 同じランク・大きさなら描き直さない（レートの画面で数字を数えている間など、親が毎フレーム描き直すため）
+export const RankEmblem = React.memo(function RankEmblem({ rank, width, animated = true }: Props) {
   const S = loadSvg();
   const i = clampRank(rank);
   const height = (width * 100) / 120;
   if (!S) return <FallbackTile rank={i} width={width} height={height} />;
   return <SvgEmblem S={S} i={i} width={width} height={height} animated={animated} />;
-}
+});
 
 /** react-native-svg が無いビルド向け：ランクの色のタイルだけ */
 function FallbackTile({ rank, width, height }: { rank: number; width: number; height: number }) {

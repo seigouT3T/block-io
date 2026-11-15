@@ -1,0 +1,7 @@
+{
+  "name": "gamecenter",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tiledown 用の Game Center（サインイン・ランキングへのスコアの送信・読み込み・Game Center の画面）の最小限のラッパー",
+  "main": "index.ts"
+}

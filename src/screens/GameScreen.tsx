@@ -560,6 +560,7 @@ export function GameScreen({
             turns={state.turnNumber}
             record={game.record}
             ratingChange={game.ratingChange}
+            summary={game.matchSummary}
             rated={rated}
             opponent={opponentCard(mode === 'cpu' ? difficulty : null, session, t)}
             onAgain={onAgain ?? game.restart}

@@ -26,6 +26,8 @@ import { FRIEND_STRIP_HEIGHT, FriendStrip } from '../ui/FriendStrip';
 import { MenuButtons } from '../ui/MenuButtons';
 import { useRanking } from '../hooks/useRanking';
 import { RankingPanel } from '../ui/RankingPanel';
+import { RankCard } from '../ui/RankCard';
+import { useProfile } from '../hooks/useProfile';
 import { ProfileBadge } from '../ui/ProfileBadge';
 import { StreakBadge } from '../ui/StreakBadge';
 import { COLORS, RADIUS, SPACING } from '../ui/theme';
@@ -48,6 +50,12 @@ export function HomeScreen({
 }: Props) {
   const { t } = useI18n();
   const ranking = useRanking();
+  // ランキングを出せないビルド（サーバーが無い）では、代わりに自分のランクを大きく出す。
+  // 開発中（Expo Go など）の見本のランキングも、ここではランクの欄にする（サーバーの無いビルドと同じ見た目で確かめるため）
+  const { profile } = useProfile();
+  const showRanking = ranking.available && !ranking.preview;
+  const showRankCard = !showRanking && !!profile;
+  const besideButtons = showRanking || showRankCard;
   // 右のボタンの高さ（ランキングをこの高さにそろえる）
   const [actionsHeight, setActionsHeight] = useState(0);
 
@@ -74,9 +82,9 @@ export function HomeScreen({
           </View>
         </View>
 
-        {/* ランキングはボタンの左に、ボタン4つと同じ高さで並べる（出せないビルドではボタンだけを真ん中に） */}
-        <View style={[styles.menuRow, ranking.available && styles.menuRowWide]}>
-        {ranking.available ? (
+        {/* ランキングはボタンの左に、ボタン4つと同じ高さで並べる（出せないビルドでは、代わりに自分のランクの欄） */}
+        <View style={[styles.menuRow, besideButtons && styles.menuRowWide]}>
+        {showRanking ? (
           // ランキングの高さは、右のボタン（プレイの上から設定の下まで）にそろえる。
           // 載っている人が少なくても下まで伸ばし、多くてもはみ出さずに中でスクロールさせる
           <RankingPanel
@@ -84,10 +92,15 @@ export function HomeScreen({
             onPress={onRanking}
             style={actionsHeight > 0 ? { height: actionsHeight, flex: 1 } : styles.rankingWaiting}
           />
+        ) : showRankCard ? (
+          <RankCard
+            rating={profile.rating}
+            style={actionsHeight > 0 ? { height: actionsHeight, flex: 1 } : styles.rankingWaiting}
+          />
         ) : null}
         {/* 盤面の上でも読めるように、ボタンはまとめて背景色の台に載せる */}
         <View
-          style={[styles.actions, ranking.available && styles.actionsBeside]}
+          style={[styles.actions, besideButtons && styles.actionsBeside]}
           onLayout={(e) => setActionsHeight(Math.round(e.nativeEvent.layout.height))}
         >
           {/* 大きなプレイと、アイコン付きの小さな3つ（src/ui/MenuButtons.tsx） */}

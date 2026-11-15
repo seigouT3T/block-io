@@ -21,6 +21,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 
+import { refreshBoard, submitRating } from '../gamecenter/gameCenter';
 import { CONFIG, type Difficulty } from '../game/config';
 import * as engine from '../game/engine';
 import type { ClearResult, GameState, PlaceError } from '../game/engine';
@@ -99,6 +100,16 @@ const END_FX_TIMEOUT_MS = 5800;
 export type { GameRecord } from './record';
 
 /** この対局でのレートの増減（対戦のときだけ） */
+/** 結果の画面に出す、1局の記録 */
+export interface MatchSummary {
+  matchMs: number;
+  turns: number;
+  /** 自分が置いたタイル（マス）の数 */
+  tiles: number;
+  /** この対局のあとの連勝（負けたら 0） */
+  streak: number;
+}
+
 export interface RatingChange {
   before: number;
   after: number;
@@ -128,6 +139,8 @@ export interface UseGameResult {
   record: GameRecord;
   /** この対局でレートがどう変わったか。対戦で決着したときだけ（保存が済むまでは null） */
   ratingChange: RatingChange | null;
+  /** 対戦の記録（試合時間・ターン数・自分が置いたタイルの数・連勝）。対戦で決着して、保存が済んでから（それまでは null） */
+  matchSummary: MatchSummary | null;
   /** 3分チャレンジで、ここまでに消したブロックの数 */
   score: number;
   /** サバイバルと3分チャレンジの記録。終わって保存が済んでから（それまでは null） */
@@ -207,6 +220,9 @@ export function useGame(
   const startedAtRef = useRef(Date.now());
   // 対戦で、自分のターンが何回来たか（平均ターン時間に使う）
   const myTurnsRef = useRef(0);
+  // 自分が置いたタイル（マス）の数（結果の画面に出す）
+  const myTilesRef = useRef(0);
+  const [matchSummary, setMatchSummary] = useState<MatchSummary | null>(null);
   const [epoch, nextEpoch] = useReducer((n: number) => n + 1, 0);
 
   // 片付けるべきタイマーをまとめて覚えておく
@@ -279,12 +295,14 @@ export function useGame(
           : { kind: 'cpu', level: difficulty };
         const history = { at: new Date().toISOString(), won, reason: state.reason, turns: state.turnNumber, opponent };
         // 通算の成績（試合数・勝率・平均ターン時間・平均試合時間・最大連勝）。レートが動かない対戦も数える
-        await addMatchStats({
+        const matchMs = Date.now() - startedAtRef.current;
+        const stats = await addMatchStats({
           won,
-          matchMs: Date.now() - startedAtRef.current,
+          matchMs,
           myTurns: myTurnsRef.current,
           myTurnMs: Math.max(0, CONFIG.CLOCK_SECONDS * 1000 - clocks.current[me]),
         });
+        setMatchSummary({ matchMs, turns: state.turnNumber, tiles: myTilesRef.current, streak: stats.streak });
         // レートが動かない対戦（フリーマッチ・フレンドマッチ）は、履歴だけ残す
         if (!rated) {
           await addHistory(history);
@@ -305,6 +323,8 @@ export function useGame(
         // 端末の記録も残しておく（ログアウトしたときに使う）
         const change = signedIn ? await reportResult(won, theirs) : { before: current.rating, after: next.rating };
         setRatingChange(change);
+        // Game Center のランキングにも送る（サインインしていなければ何もしない）
+        if (change) { void submitRating(change.after).then(refreshBoard); }
         await addHistory(change ? { ...history, rating: change } : history);
       } catch {
         // 保存に失敗しても対局そのものは成立しているので、黙って続ける
@@ -564,8 +584,11 @@ export function useGame(
     (handIndex: number, row: number, col: number): PlaceError | null => {
       const st = stateRef.current;
       const turn = st.turnNumber;
+      // 置く前に、何マスのピースかを控える（置くと手札から消えるため）
+      const cells = st.hand[handIndex]?.cells.length ?? 0;
       const result = placeFor(mode, st, me, puzzleIndex, handIndex, row, col);
       if (!result.ok) return result.error;
+      myTilesRef.current += cells;
       if (mode === 'timeAttack' && result.cleared.count > 0) {
         scoreRef.current += result.cleared.cells.length;
         setScore(scoreRef.current);
@@ -635,6 +658,8 @@ export function useGame(
     stateRef.current = createState(mode, session, puzzleIndex, dayRef.current);
     scoreRef.current = 0;
     myTurnsRef.current = 0;
+    myTilesRef.current = 0;
+    setMatchSummary(null);
     setScore(0);
     setSoloScore(null);
     startedAtRef.current = Date.now();
@@ -672,6 +697,7 @@ export function useGame(
     showResult,
     record,
     ratingChange,
+    matchSummary,
     score,
     soloScore,
     place,

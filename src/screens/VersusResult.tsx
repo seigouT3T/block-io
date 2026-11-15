@@ -4,25 +4,28 @@
  * 画面の上を2人の色で割る。最初は真ん中で半分ずつ。勝った人の色が境目をぐいっと押し込んで斜めに傾け、
  * 負けた人の側を右下へ追いやる。勝った側には名前・大きなアイコン・「WIN」、
  * 負けた側は自分の色をくすませて、小さなアイコンと名前・「LOSE」だけを残す。
- * 下に「あなたの勝ち／負け」の1行、レートの増減と通算の勝敗、「もう一度」と「メニューへ」。
+ * 下の段は、自分の色のタイルが降る中に「あなたの勝ち／負け」・大きな「VICTORY」（負けたら「NICE FIGHT」）・
+ * 1局の記録（試合時間・ターン数・置いたタイル・連勝。試作は .expo/rank/result-bottom.html の案D）と「タップして次へ」。押すと、レートの増減を帯で見せる画面（src/ui/RatingChange.tsx）へ進み、
+ * そこに通算の勝敗と「もう一度」「メニューへ」がある。
  * 勝った理由（置けなくなった・時間切れなど）は出さない。
  *
  * 相手は CPU ならその強さ、オンラインなら相手が送ってきたニックネームとアイコン（players.ts）。
  * React Native では斜めに切り抜けないので、勝った色は大きな板を境目の真ん中を軸に回して作る
  * （動かすのは位置と回転だけなので、ネイティブ側で動かせる）。「動きを減らす」がオンなら、押し込んだ姿から出す。
  */
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { EndReason } from '../game/engine';
-import type { RatingChange } from '../hooks/useGame';
+import type { MatchSummary, RatingChange } from '../hooks/useGame';
 import { useProfile } from '../hooks/useProfile';
 import { useI18n } from '../i18n';
 import { Avatar } from '../ui/Avatar';
 import { TEMPLATES } from '../ui/avatars';
 import type { PlayerCard } from './players';
-import { COLORS, SPACING, seatColor, BUTTON_RAISED, BUTTON_RAISED_PLAIN, BUTTON_SUNK } from '../ui/theme';
+import { RatingChange as RatingChangeView } from '../ui/RatingChange';
+import { COLORS, SPACING, seatColor } from '../ui/theme';
 
 interface Props {
   won: boolean;
@@ -32,6 +35,8 @@ interface Props {
   turns: number;
   record: { wins: number; losses: number };
   ratingChange: RatingChange | null;
+  /** 1局の記録（試合時間・ターン数・置いたタイル・連勝）。保存が済むまでは null */
+  summary?: MatchSummary | null;
   /** レートと戦績を動かす対局だったか（フリーマッチ・フレンドマッチでは false） */
   rated?: boolean;
   /** 相手の見せ方（players.ts の opponentCard） */
@@ -53,8 +58,6 @@ const TILT = 0.2;
 const PUSH_MS = 1100;
 const PUSH_DELAY_MS = 200;
 
-/** 3桁ごとに区切る（1616 → 1,616） */
-const withCommas = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
 /** 2つの色を混ぜる（t = 0 で a、1 で b） */
 function mix(a: string, b: string, t: number): string {
@@ -68,7 +71,7 @@ function mix(a: string, b: string, t: number): string {
 }
 
 export function VersusResult({
-  won, record, ratingChange, rated = true, opponent, onAgain, onExit,
+  won, record, ratingChange, summary = null, rated = true, opponent, onAgain, onExit,
 }: Props) {
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
@@ -79,7 +82,6 @@ export function VersusResult({
   const them = { avatar: opponent.avatar, name: opponent.name, color: seatColor(1) };
   const winner = won ? me : them;
   const loser = won ? them : me;
-  const diff = ratingChange ? ratingChange.after - ratingChange.before : 0;
 
   // 割れる部分の大きさと、勝った色の板の傾き
   const split = Math.round(height * SPLIT_RATIO);
@@ -108,8 +110,36 @@ export function VersusResult({
     return () => { alive = false; };
   }, [fade, push]);
 
+  // 「タップして次へ」をゆっくり点滅させる
+  const blink = useRef(new Animated.Value(0.4)).current;
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(blink, { toValue: 1, duration: 800, useNativeDriver: true }),
+        Animated.timing(blink, { toValue: 0.4, duration: 800, useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [blink]);
+
+  // 2枚目：レートの増減（タップしたら出す）
+  const [stage, setStage] = useState<'result' | 'rating'>('result');
+  if (stage === 'rating') {
+    return (
+      <RatingChangeView
+        change={rated ? ratingChange : null}
+        rating={profile?.rating ?? 0}
+        record={record}
+        onAgain={onAgain}
+        onExit={onExit}
+      />
+    );
+  }
+
   return (
     <Animated.View style={[styles.root, { paddingBottom: insets.bottom + SPACING.lg, opacity: fade }]}>
+
       {/* ------------------------------------------------ 2色に割れる */}
       <View
         style={[styles.split, { height: split, backgroundColor: mix(loser.color, DUSK, 0.6) }]}
@@ -155,54 +185,110 @@ export function VersusResult({
         </View>
       </View>
 
-      {/* ------------------------------------------------ 下の段 */}
+      {/* ------------------------------------------------ 下の段：降るタイル・大きな見出し・1局の記録・次へ進む案内 */}
       <View style={styles.rest}>
+        <FallingTiles won={won} color={me.color} />
         <Text style={[styles.outcome, { color: won ? COLORS.okText : LOSE_COLOR }]}>
           {won ? t.result.youWin : t.result.youLose}
         </Text>
-
-        <View style={styles.card}>
-          {ratingChange ? (
-            <View style={styles.row}>
-              <Text style={styles.rowLabel}>{t.result.rating}</Text>
-              <Text style={styles.rowValue}>
-                {t.result.ratingFromTo(withCommas(ratingChange.before), withCommas(ratingChange.after))}
-                <Text style={[styles.delta, { color: diff >= 0 ? COLORS.okText : LOSE_COLOR }]}>
-                  {`  ${diff >= 0 ? '+' : '−'}${Math.abs(diff)}`}
-                </Text>
-              </Text>
-            </View>
-          ) : null}
-          {!rated ? (
-            <View style={styles.row}>
-              <Text style={styles.rowLabel}>{t.result.rating}</Text>
-              <Text style={styles.rowValueSmall}>{t.result.unrated}</Text>
-            </View>
-          ) : null}
-          <View style={styles.row}>
-            <Text style={styles.rowLabel}>{t.result.totalRecord}</Text>
-            <Text style={styles.rowValueSmall}>{t.result.recordValue(record.wins, record.losses)}</Text>
+        <Text style={[styles.headline, { color: won ? COLORS.okText : '#8A94A6' }]}>{won ? t.result.victory : t.result.niceFight}</Text>
+        {summary ? (
+          <View style={styles.stats}>
+            <Stat value={formatTime(summary.matchMs)} label={t.result.statTime} />
+            <Stat value={String(summary.turns)} label={t.result.statTurns} />
+            <Stat value={String(summary.tiles)} label={t.result.statTiles} />
+            <Stat value={String(summary.streak)} label={t.result.statStreak} color={summary.streak > 0 ? '#E8641E' : '#8A94A6'} />
           </View>
-        </View>
-
-        <View style={styles.buttons}>
-          <Pressable
-            onPress={onAgain}
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.primary, pressed && BUTTON_SUNK]}
-          >
-            <Text style={styles.primaryText}>{t.common.playAgain}</Text>
-          </Pressable>
-          <Pressable
-            onPress={onExit}
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.secondary, pressed && styles.secondaryPressed, pressed && BUTTON_SUNK]}
-          >
-            <Text style={styles.secondaryText}>{t.common.toMenu}</Text>
-          </Pressable>
-        </View>
+        ) : null}
+        <Animated.Text style={[styles.tapNext, { opacity: blink }]}>{t.result.tapNext}</Animated.Text>
       </View>
+      {/* どこを押しても次（レートの画面）へ。いちばん手前に置く（後ろの絵や文字に指を取られないように） */}
+      <Pressable
+        style={StyleSheet.absoluteFill}
+        onPress={() => setStage('rating')}
+        accessibilityRole="button"
+        accessibilityLabel={t.result.tapNext}
+      />
     </Animated.View>
+  );
+}
+
+/** 試合時間を「4:12」の形にする */
+function formatTime(ms: number): string {
+  const sec = Math.max(0, Math.round(ms / 1000));
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+}
+
+/** 1局の記録の、数字のタイル1つ */
+function Stat({ value, label, color }: { value: string; label: string; color?: string }) {
+  return (
+    <View style={styles.stat}>
+      <Text style={[styles.statValue, color ? { color } : null]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{value}</Text>
+      <Text style={styles.statLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{label}</Text>
+    </View>
+  );
+}
+
+/** 下の段に降るタイル。勝ったら自分の色と金・白が勢いよく、負けたら灰色が静かに降る（触れない） */
+const RAIN_COUNT = 16;
+function FallingTiles({ won, color }: { won: boolean; color: string }) {
+  const [height, setHeight] = useState(0);
+  const [reduce, setReduce] = useState(false);
+  const values = useRef(Array.from({ length: RAIN_COUNT }, () => new Animated.Value(0))).current;
+  const seeds = useRef(Array.from({ length: RAIN_COUNT }, (_, k) => {
+    const r = (n: number) => { const v = Math.sin((k + 1) * 12.9898 + n) * 43758.5453; return v - Math.floor(v); };
+    return { x: r(1), speed: r(2), offset: r(3), spin: r(4) };
+  })).current;
+
+  useEffect(() => {
+    let alive = true;
+    void AccessibilityInfo.isReduceMotionEnabled().then((v) => { if (alive) setReduce(v); });
+    return () => { alive = false; };
+  }, []);
+
+  useEffect(() => {
+    if (height === 0 || reduce) return;
+    const loops = values.map((v, k) => {
+      const duration = Math.round((won ? 2200 : 3600) + seeds[k].speed * 1600);
+      v.setValue(seeds[k].offset);
+      // 途中から始めて、いっせいに降り始めないようにする
+      const first = Animated.timing(v, { toValue: 1, duration: Math.round(duration * (1 - seeds[k].offset)), easing: Easing.linear, useNativeDriver: true });
+      const loop = Animated.loop(
+        Animated.sequence([
+          Animated.timing(v, { toValue: 0, duration: 0, useNativeDriver: true }),
+          Animated.timing(v, { toValue: 1, duration, easing: Easing.linear, useNativeDriver: true }),
+        ])
+      );
+      const all = Animated.sequence([first, loop]);
+      all.start();
+      return all;
+    });
+    return () => loops.forEach((l) => l.stop());
+  }, [height, reduce, seeds, values, won]);
+
+  const palette = won ? [color, COLORS.gold, '#FFFFFF', color] : ['#B8C0CC'];
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
+      {height > 0 && !reduce
+        ? values.map((v, k) => (
+            <Animated.View
+              key={k}
+              style={[
+                styles.rainTile,
+                {
+                  left: `${Math.round(seeds[k].x * 94)}%`,
+                  backgroundColor: palette[k % palette.length],
+                  opacity: won ? 0.9 : 0.5,
+                  transform: [
+                    { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [-20, height + 20] }) },
+                    { rotate: v.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${Math.round(120 + seeds[k].spin * 200)}deg`] }) },
+                  ],
+                },
+              ]}
+            />
+          ))
+        : null}
+    </View>
   );
 }
 
@@ -247,44 +333,25 @@ const styles = StyleSheet.create({
   loseTag: { color: 'rgba(255,255,255,0.75)', fontSize: 22, fontWeight: '900', letterSpacing: 0.5 },
   loserName: { color: 'rgba(255,255,255,0.75)', fontSize: 13, fontWeight: '700' },
 
-  rest: { flex: 1, paddingHorizontal: SPACING.xl, paddingTop: SPACING.lg, gap: SPACING.md },
+  // 降るタイルが上の割れた部分にはみ出さないよう、切り抜く
+  rest: { flex: 1, paddingHorizontal: SPACING.xl, paddingTop: SPACING.lg, gap: SPACING.md, overflow: 'hidden' },
   outcome: { fontSize: 18, fontWeight: '900' },
-
-  card: {
-    backgroundColor: COLORS.surface,
+  headline: { fontSize: 36, lineHeight: 42, fontWeight: '900', letterSpacing: -0.5 },
+  stats: { flexDirection: 'row', gap: SPACING.sm },
+  stat: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 1,
+    paddingVertical: SPACING.sm,
+    paddingHorizontal: 2,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 20,
-    paddingHorizontal: SPACING.lg + 4,
-    paddingVertical: SPACING.lg,
-    gap: SPACING.sm + 2,
+    backgroundColor: 'rgba(255,255,255,0.88)',
   },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  rowLabel: { color: COLORS.textMuted, fontSize: 14 },
-  rowValue: { color: COLORS.text, fontSize: 18, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  rowValueSmall: { color: COLORS.text, fontSize: 16, fontWeight: '700' },
-  delta: { fontSize: 14, fontWeight: '800' },
+  statValue: { color: COLORS.text, fontSize: 20, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  statLabel: { color: COLORS.textMuted, fontSize: 11, fontWeight: '800' },
+  rainTile: { position: 'absolute', top: 0, width: 12, height: 12, borderRadius: 3.5 },
+  tapNext: { marginTop: 'auto', alignSelf: 'center', color: COLORS.textMuted, fontSize: 14, fontWeight: '800', marginBottom: SPACING.lg },
 
-  buttons: { marginTop: 'auto', gap: SPACING.sm + 2 },
-  primary: {
-    ...BUTTON_RAISED,
-    height: 56,
-    borderRadius: 18,
-    backgroundColor: COLORS.ok,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryText: { color: COLORS.onAccent, fontSize: 18, fontWeight: '800' },
-  secondary: {
-    ...BUTTON_RAISED_PLAIN,
-    height: 52,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  secondaryPressed: { backgroundColor: COLORS.surfaceRaised },
-  secondaryText: { color: COLORS.text, fontSize: 16, fontWeight: '700' },
 });

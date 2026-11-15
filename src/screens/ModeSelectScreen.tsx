@@ -22,6 +22,11 @@ import { useI18n } from '../i18n';
 import { BoardBackdrop } from '../ui/BoardBackdrop';
 import { ButtonShine } from '../ui/ButtonShine';
 import { RankingPanel } from '../ui/RankingPanel';
+import { RankCard } from '../ui/RankCard';
+import { GameCenterPanel } from '../ui/GameCenterPanel';
+import { useGameCenter } from '../hooks/useGameCenter';
+import { openLeaderboard } from '../gamecenter/gameCenter';
+import { useProfile } from '../hooks/useProfile';
 import { COLORS, RADIUS, SPACING, seatColor, BUTTON_RAISED, BUTTON_RAISED_PLAIN, BUTTON_SUNK } from '../ui/theme';
 
 export type PlayMode = 'rank' | 'free' | 'friend';
@@ -38,6 +43,10 @@ interface Props {
 export function ModeSelectScreen({ friend, onPick, onBack, onRanking }: Props) {
   const { t } = useI18n();
   const ranking = useRanking(50);
+  const { profile } = useProfile();
+  // Game Center のランキング（サインインと、今のレートの送信もここで始める）
+  const gc = useGameCenter(profile ? profile.rating : null);
+  const showGameCenter = profile && (gc.status === 'ready' || gc.status === 'signedOut' || gc.preview);
 
   return (
     <View style={styles.root}>
@@ -89,7 +98,22 @@ export function ModeSelectScreen({ friend, onPick, onBack, onRanking }: Props) {
       </View>
 
       {/* 下の空いたところに、全世界ランキング（ホームと同じもの。出せないビルドでは出さない） */}
-      {ranking.available ? <RankingPanel ranking={ranking} style={styles.ranking} rankWidth={44} showRank onPress={onRanking} /> : null}
+      {showGameCenter ? (
+        // Game Center が使えるビルドでは、全世界のランキングを Game Center で出す
+        <GameCenterPanel
+          board={gc.board}
+          signedIn={gc.status === 'ready' || gc.preview}
+          myRating={profile.rating}
+          preview={gc.preview}
+          onOpen={gc.status === 'ready' ? openLeaderboard : undefined}
+          style={styles.rankCard}
+        />
+      ) : ranking.available && !ranking.preview ? (
+        <RankingPanel ranking={ranking} style={styles.ranking} rankWidth={44} showRank onPress={onRanking} />
+      ) : profile ? (
+        // ランキングを出せないビルド（サーバーが無い）と、開発中の見本では、代わりに自分のランクを大きく出す
+        <RankCard rating={profile.rating} style={styles.rankCard} />
+      ) : null}
     </View>
   );
 }
@@ -122,6 +146,7 @@ const styles = StyleSheet.create({
 
   list: { gap: SPACING.md },
   ranking: { backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.card },
+  rankCard: { flex: 1 },
 
   rank: {
     ...BUTTON_RAISED,
