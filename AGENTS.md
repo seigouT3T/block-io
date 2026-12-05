@@ -259,6 +259,8 @@ npm run start:tunnel    # = expo start --tunnel
 - `docs/app-store-listing.md` … App Store Connect に貼る内容
 - `docs/index.html` … サポートURL用のページ（アプリ紹介・遊び方・問い合わせ先。日英）
 - `docs/privacy.html` … プライバシーポリシー（日英）
+- `store-media/` … ストアに上げるスクリーンショットと App Preview（日英）。作り方は `tools/store-media/README.md`
+  （Web 向けに書き出したアプリをヘッドレス Chrome で動かし、CPU 戦を自動で打って撮る。Mac・実機不要）
 
 連絡先は `blockio.support@gmail.com`。GitHub Pages の `/docs` を公開すると、
 `index.html` がサポートURL、`privacy.html` がプライバシーポリシーURLになる。

@@ -356,71 +356,47 @@ EUを外していても App Store Connect 上で申告欄は埋める。
 
 必要なのは **6.9インチiPhone用の1セットだけ**（2〜10枚）。
 以前のように複数サイズを用意する必要はなく、Appleが小さい機種向けに自動で縮小する。
-
-受け付けられる縦向きの寸法（いずれか1つに統一する）:
-
-- **1320 × 2868** （推奨。iPhone 16 Pro Max 相当）
-- 1290 × 2796
-- 1260 × 2736
-
 `supportsTablet: false` にしてあるので、**iPad用は不要**。
 
-### 6.5インチ用も要求された場合
+### いまの素材（store-media/）
 
-提出時の検証で「1242 × 2688px / 1284 × 2778px …」を求められることがある。
-その場合は同じ元画像から別寸法の一式を作って、6.5インチの枠にも入れる。
+8×8・Tiledown の画面で撮り直したもの。`tools/store-media/`（README あり）が、アプリを Web 向けに書き出して
+ヘッドレス Chrome で CPU 戦を本当に打ち、撮影・録画する。Mac も実機も要らない。
 
-```bash
-python3 tools/make-screenshots.py screenshots-src docs/screenshots-65 --size 1284x2778
-```
-
-→ `docs/screenshots-65/`（1284×2778）。中身は6.9インチ用と同じ絵。
-
-### 撮る内容（この順番を推奨）
-
-| # | 画面 | 狙い |
+| | 場所 | 寸法 |
 |---|---|---|
-| 1 | CPU対戦中・盤面に青緑と桃色が混ざっている状態 | **1枚目で「対戦ゲーム」だと分かることが最重要**。ひとり用パズルに見えると審査でもストアでも不利 |
-| 2 | ドラッグ中（緑の仮表示が出ている状態） | 操作方法が伝わる |
-| 3 | ラインが消える瞬間 | 気持ちよさ |
-| 4 | 相手が詰んだ画面（赤いピースが光っている） | 勝敗の条件が伝わる |
-| 5 | 結果画面（WIN） | |
-| 6 | メニュー画面（遊び方が読める） | ルールの説明 |
+| 6.9インチ（必須） | `store-media/screenshots/<ja・en>/<見た目>/69/01〜08.png` | 1320×2868 |
+| 6.5インチ（求められたときだけ） | `store-media/screenshots/<ja・en>/<見た目>/65/01〜08.png` | 1284×2778 |
+| App Preview | `store-media/preview/app-preview-<ja・en>.mp4` | 886×1920・30fps・30秒以内 |
 
-### 撮影済み（docs/screenshots/）
+見た目は3種類（`plain` 画面そのまま・`light` 明るい地に見出し・`dark` 暗い地に見出し）。使うものを1つ選んで上げる。
+日本語のページには `ja`、英語のページには `en` を上げる。
 
-| # | ファイル | 内容 |
+| # | 画面 | 見出し（ja / en） |
 |---|---|---|
-| 1 | `01.png` | 両色が混ざった盤面＋ライン消滅の瞬間（白く光る列）|
-| 2 | `02.png` | あなたのターン・手札3枚 |
-| 3 | `03.png` | ドラッグ中 ※置けない状態で撮れているので、置ける状態で撮り直したい |
-| 4 | `04.png` | 相手が置けなくなった（赤く光る手札）|
-| 5 | `05.png` | 結果画面（WIN）|
-| 6 | `06.png` | ホーム画面 |
+| 1 | 自分の番・ドラッグ中（置くと消えるブロックが光る） | ひとつの盤面を ふたりで奪い合う / Two players. One shared board. |
+| 2 | ドラッグ中（両方の色が混ざった5つ並びが光る） | 縦か横に5つ並べば消える 色は関係なし / Line up 5 in a row to clear. Any color counts. |
+| 3 | 相手が置けなくなった瞬間 | 相手の置き場所を なくせば勝ち / Leave your rival nowhere to move |
+| 4 | 結果（WIN） | 1局3分の 真剣勝負 / 3-minute matches, chess-clock style |
+| 5 | レートが上がる画面 | 勝ってレートを上げ ランクを目指せ / Win to raise your rating and climb the ranks |
+| 6 | VS の画面 | すぐに対戦 相手の強さはレートに合わせて / Jump right in. The CPU matches your rating |
+| 7 | ひとりで遊ぶモードの一覧 | ひとりでも 毎日の1問・詰ませ問題・サバイバル / Solo modes: daily puzzle, traps, survival |
+| 8 | ホーム | ランクも、連続プレイも ひと目でわかる / Your rank and streak, at a glance |
 
-元画像は `screenshots-src/`。並べ替えや再生成はこれを使う:
+**1枚目が検索結果に出る（1〜3枚目が並ぶ）。** 盤面に青緑と桃色が混ざった対戦の画面を先頭にしている。
+4.3(b)（既存パズルと区別がつかない）への反論材料が一目で伝わるかどうかに直結する。
 
-```bash
-python3 tools/make-screenshots.py screenshots-src docs/screenshots
-```
+見出しの文言は `tools/store-media/picks.json`。直したら `tools/store-media/make.sh compose`（撮り直し不要）。
 
-**1枚目が検索結果に出る。** 盤面に青緑と桃色が混ざった画像にすること。
+### App Preview（動画）
 
-### 撮り方（Macなしの場合）
+ホーム → モード選択 → VS → ラインが消える自分の番 → 相手の番（2倍速）→ 相手が詰む → WIN → レート。
+音は入れていない（無音のステレオ音声トラックだけ入れてある）。H.264 High・AAC・30fps。
+App Preview はアプリの画面を録ったものに限られる（作り物の画面は不可）ので、見出しや字幕は入れていない。
 
-1. `eas build --profile preview --platform ios` で実機用ビルドを作り、iPhoneに入れる
-   （または Expo Go で `npx expo start` の開発中の画面を撮る）
-2. iPhoneでスクリーンショットを撮る（電源ボタン＋音量上）
-3. 撮った画像を `tools/make-screenshots.py` に通して 1320×2868 に整える
+### 以前の素材（docs/screenshots/・docs/screenshots-65/・screenshots-src/）
 
-```bash
-python3 tools/make-screenshots.py <<撮った画像のフォルダ>> docs/screenshots
-```
-
-手持ちのiPhoneが6.9インチでなくても、このスクリプトが
-アプリの色で余白を足して規定の寸法に合わせる。
-
----
+9×9 の盤面・block.io の頃に実機で撮ったもの。今の画面と違うので使わない。
 
 ## 「Appの審査に関する情報」欄
 

@@ -1,0 +1,42 @@
+[
+  {
+    "name": "01-board",
+    "file": { "ja": "drag_02", "en": "drag_01" },
+    "caption": { "ja": "ひとつの盤面を\n{ふたりで奪い合う}", "en": "{Two players.}\nOne shared board." }
+  },
+  {
+    "name": "02-clear",
+    "file": { "ja": "drag_01", "en": "drag_04" },
+    "caption": { "ja": "縦か横に{5つ並べば消える}\n色は関係なし", "en": "Line up {5 in a row} to clear.\nAny color counts." }
+  },
+  {
+    "name": "03-stuck",
+    "file": "end_00",
+    "caption": { "ja": "相手の置き場所を\n{なくせば勝ち}", "en": "Leave your rival\n{nowhere to move}" }
+  },
+  {
+    "name": "04-win",
+    "file": "win",
+    "caption": { "ja": "1局3分の\n{真剣勝負}", "en": "{3-minute} matches,\nchess-clock style" }
+  },
+  {
+    "name": "05-rating",
+    "file": "rating",
+    "caption": { "ja": "勝ってレートを上げ\n{ランクを目指せ}", "en": "Win to raise your rating\nand {climb the ranks}" }
+  },
+  {
+    "name": "06-versus",
+    "file": "intro_02",
+    "caption": { "ja": "すぐに対戦\n相手の強さは{レートに合わせて}", "en": "Jump right in.\nThe CPU {matches your rating}" }
+  },
+  {
+    "name": "07-solo",
+    "file": "solo",
+    "caption": { "ja": "ひとりでも\n{毎日の1問}・詰ませ問題・サバイバル", "en": "Solo modes:\n{daily puzzle}, traps, survival" }
+  },
+  {
+    "name": "08-home",
+    "file": "home",
+    "caption": { "ja": "ランクも、連続プレイも\n{ひと目でわかる}", "en": "Your rank and streak,\n{at a glance}" }
+  }
+]

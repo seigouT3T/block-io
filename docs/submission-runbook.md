@@ -191,13 +191,11 @@ eas submit --profile production --platform ios
 
 埋める順番:
 
-1. **スクリーンショット**（6.9インチ用1セットのみ・2〜10枚）
-   ```bash
-   # iPhoneで撮った画像を規定寸法に整える
-   python3 tools/make-screenshots.py <撮った画像のフォルダ> docs/screenshots
-   ```
-   → できた `docs/screenshots/*.png` をアップロード
-   → **1枚目は必ず「対戦中で盤面に2色が混ざっている画面」**にする
+1. **スクリーンショット**（6.9インチ用1セットのみ・2〜10枚）と **App Preview**
+   → `store-media/screenshots/<ja・en>/<見た目>/69/01〜08.png` をアップロード（作り方は `tools/store-media/README.md`）
+   → App Preview は `store-media/preview/app-preview-<ja・en>.mp4`（任意。上げるならスクショより前に並ぶ）
+   → **1枚目は必ず「対戦中で盤面に2色が混ざっている画面」**にする（いまの素材はそうなっている）
+   → 実機で撮った画像を使うときは `python3 tools/make-screenshots.py <撮った画像のフォルダ> <出力先>` で規定寸法に整える
 
 2. **プロモーションテキスト・説明文・キーワード** → `docs/app-store-listing.md` から転記
 
